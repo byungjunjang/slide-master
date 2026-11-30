@@ -219,6 +219,7 @@ python3 scripts/update_repo.py
 | PPTX transitions | `pptx_transitions.py` | [docs/pptx-transitions.md](./docs/pptx-transitions.md) |
 | PPTX animations | `pptx_animations.py`, `animation_config.py` | [docs/pptx-animations.md](./docs/pptx-animations.md) |
 | Spec maintenance | `update_spec.py` | [docs/update_spec.md](./docs/update_spec.md) |
+| Page revision | `revision_guard.py` (record a chat page revision; verify nothing outside it changed) | [workflows/revise-pages.md](../workflows/revise-pages.md) |
 | Financial model | `fin_model.py` | [docs/fin_model.md](./docs/fin_model.md) |
 | Deck copy | `deck_copy.py` (message outline review, guarded copy polish) | script docstring |
 | Number ledger | `number_ledger.py` (gap list before Step 4; §XI number + tag check after Step 6) | script docstring |

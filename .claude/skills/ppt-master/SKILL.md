@@ -122,6 +122,7 @@ enhancement do not load or inherit this file.
 | `${SKILL_DIR}/scripts/native_enhance_pptx.py` | Existing PPTX enhancement project init / validation / direct OOXML patch export |
 | `${SKILL_DIR}/scripts/native_narration_pptx.py` | Backward-compatible entrypoint for existing PPTX notes / narration enhancement |
 | `${SKILL_DIR}/scripts/update_spec.py` | Propagate a `spec_lock.md` color / font_family change across all generated SVGs; a typography size change raises `design_revision`, and `--stale` lists the pages to re-adjust |
+| `${SKILL_DIR}/scripts/revision_guard.py` | Record a chat page revision before editing, then verify nothing outside the declared pages / top-level units changed ([`revise-pages`](workflows/revise-pages.md)) |
 
 For complete tool documentation, see `${SKILL_DIR}/scripts/README.md`.
 
@@ -1023,6 +1024,8 @@ python3 ${SKILL_DIR}/scripts/verify_deck.py <project_path>
 > **Post-export annotation window**: the preview service from Step 6 typically remains running after export. If the user submitted annotations in the browser (during Executor or after export) and now asks to apply them — they may quote the browser prompt (`Changes saved to svg_output...` / `修改已保存到 svg_output...`), say "apply my annotations" / "应用注解" / equivalent — run [`live-preview`](workflows/live-preview.md) Step 2 to apply and re-export. Annotations submitted during generation are also handled here, not earlier.
 
 > **Direct edits in the browser**: the user may also stage text / SVG attribute edits in the preview. These land in `svg_output/` only after the user clicks **Apply changes**. If they ask to "re-export" / "重新导出" after applying such edits, just re-run Step 7.2–7.3 (finalize + export); no annotation-application step is needed unless they also saved AI-needed annotations.
+
+> **Chat edits to specific pages**: when the user asks in chat to change content or elements on a generated page, or to redo one page, run [`revise-pages`](workflows/revise-pages.md). It records the revision, proves with `revision_guard.py check` that no other page or top-level unit changed, and re-exports.
 
 > **Preview not running?** Any time the user mentions "live preview", "preview", "看效果", or wants to select/click a slide element and the service is not running, run [`live-preview`](workflows/live-preview.md) Step 1 to start it. If the service is already running, just point them at the URL — do not restart.
 

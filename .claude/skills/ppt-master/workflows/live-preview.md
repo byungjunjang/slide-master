@@ -18,7 +18,7 @@ description: Start the browser SVG editor when it is not running, and apply subm
 ## When NOT to Run
 
 - The preview service is already running → just give the user the URL; do not restart.
-- The user gave a precise chat edit ("change page 3 title to X") → edit the SVG directly.
+- The user gave a precise chat edit ("change page 3 title to X") → run [`revise-pages`](./revise-pages.md).
 - The user wants a full regeneration → use the main workflow.
 - Step 7 has never run for this project → annotations cannot be applied yet; finish the main pipeline first.
 
