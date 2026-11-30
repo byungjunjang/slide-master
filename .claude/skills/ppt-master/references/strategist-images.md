@@ -247,6 +247,8 @@ After the user picks a candidate, scan the outline and surface any pages where t
 
 **Formula rows**: rendered LaTeX PNGs are image rows with `Acquire Via: formula`, `Status: Rendered`, and `Type: Latex Formula`. Always append `no-crop` in `spec_lock.md images`. They are not AI images and never go through Step 5.
 
+**Hand-written SVG illustration rows**: when the user explicitly asks for illustrations drawn as SVG, run the standalone [`illustration-svg`](../workflows/illustration-svg.md) workflow before writing the spec. Its PNGs are image rows with `Acquire Via: user`, `Status: Existing`, `Type: Illustration`, and `no-crop` in `spec_lock.md images`; they never go through Step 5.
+
 **Reference field**: Write visual intent, not provider mechanics.
 
 | ✅ Intent description | ❌ Avoid |

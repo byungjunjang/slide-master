@@ -131,6 +131,7 @@ npm install -g @officecli/officecli@1.0.135
 | PPTX/디자인을 재사용 템플릿으로 | "이 덱으로 재사용 템플릿 만들어줘" | [`create-template`](.claude/skills/ppt-master/workflows/create-template.md) |
 | 내보낸 PPTX 품질 점검 | "수출된 PPTX 검증해줘" | [`verify-pptx-export`](.claude/skills/ppt-master/workflows/verify-pptx-export.md) — OfficeCLI로 스키마·넘침·렌더 확인 |
 | 생성된 페이지 시각 자체 검토 | "페이지별로 시각 검토 돌려줘" | [`visual-review`](.claude/skills/ppt-master/workflows/visual-review.md) |
+| 손으로 그린 SVG 일러스트 넣기 | "일러스트 넣어서 만들어줘" | [`illustration-svg`](.claude/skills/ppt-master/workflows/illustration-svg.md) — vendored `illustration-mengto` 14종 스타일, PNG 로 삽입 |
 
 ---
 

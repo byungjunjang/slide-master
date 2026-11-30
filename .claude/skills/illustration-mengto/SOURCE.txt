@@ -1,0 +1,4 @@
+출처: https://github.com/mengto/skills/tree/main/agent-skills/illustration (MIT, LICENSE 참조)
+커밋: 93b6c19 2026-11-29
+styles/ 아래는 원본 그대로다. SKILL.md 는 14개 스타일을 한 색인으로 묶으려고 새로 썼다.
+갱신: 원본의 illustration-<스타일>/ 폴더를 styles/<스타일>/ 로 다시 복사하고 SKILL.md 는 STYLE.md 로 이름을 바꾼다.
