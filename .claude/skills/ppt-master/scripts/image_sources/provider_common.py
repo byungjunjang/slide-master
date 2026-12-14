@@ -44,6 +44,23 @@ from typing import Any, Optional
 USER_AGENT = "PPTMaster/1.0 (https://github.com/hugohe3/ppt-master)"
 
 
+def network_permission_denied(exc: Exception) -> bool:
+    """Identify socket permission errors wrapped by requests and urllib3."""
+    import requests
+
+    if not isinstance(exc, requests.ConnectionError):
+        return False
+    # Local file errors, HTTP 403 and timeouts need different recovery steps.
+    cause: Optional[BaseException] = exc
+    seen = set()
+    while cause is not None and id(cause) not in seen:
+        seen.add(id(cause))
+        if isinstance(cause, PermissionError) or getattr(cause, "winerror", None) == 10013:
+            return True
+        cause = cause.__cause__ or cause.__context__
+    return False
+
+
 # ---------------------------------------------------------------------------
 # License tier classification
 # ---------------------------------------------------------------------------

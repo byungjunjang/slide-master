@@ -66,6 +66,7 @@ from image_sources.provider_common import (  # noqa: E402
     USER_AGENT,
     build_attribution_text,
     ensure_json_parent,
+    network_permission_denied,
     score_candidate,
 )
 
@@ -113,6 +114,17 @@ SEARCH_VALID_STATUSES = {
 # (see image-searcher.md §8); only Pending/Failed rows are retried on re-run.
 SEARCH_RETRYABLE_STATUSES = {SEARCH_STATUS_PENDING, SEARCH_STATUS_FAILED}
 SEARCH_REQUIRED_ITEM_FIELDS = ("filename", "query", "status")
+
+
+class ImageNetworkDenied(RuntimeError):
+    """Keep a query retryable when the command cannot reach an image service."""
+
+
+NETWORK_HINT = (
+    "Image connection denied. Check HTTPS access for the agent's commands and the "
+    "image host, then rerun the same request. See README.md (WinError 10013)."
+)
+
 
 _WEAK_REQUIRED_TERM_PARTS = frozenset({
     "ancient town",
@@ -237,8 +249,7 @@ def _try_provider(
     request: ImageSearchRequest,
     license_tier_filter: str,
 ) -> Optional[list[AssetCandidate]]:
-    """Run one provider; print and swallow recoverable errors, return None
-    so the dispatcher can try the next provider."""
+    """Handle provider setup errors. The dispatcher handles network errors."""
     try:
         module = _load_provider(name)
         return module.search(request, license_tier_filter=license_tier_filter)
@@ -250,9 +261,6 @@ def _try_provider(
             )
         else:
             print(f"  [{name}] error: {exc}", file=sys.stderr)
-        return None
-    except (requests.RequestException, ValueError) as exc:
-        print(f"  [{name}] error: {exc}", file=sys.stderr)
         return None
 
 
@@ -401,8 +409,9 @@ def search_and_download(
 
     Returns ``(candidate, provider_name, stage)`` for the successfully
     downloaded image, or ``(None, None, None)`` if every combination
-    failed.
+    failed. Raise ImageNetworkDenied if access was denied and no fallback succeeded.
     """
+    denied = False
     license_filters: list[str] = (
         ["no-attribution-only"] if strict_no_attribution else ["all"]
     )
@@ -411,7 +420,12 @@ def search_and_download(
         ranked: list[tuple[float, str, AssetCandidate]] = []
         for provider_name in providers:
             print(f"  -> trying {provider_name} ({stage}) ...", file=sys.stderr)
-            candidates = _try_provider(provider_name, request, stage)
+            try:
+                candidates = _try_provider(provider_name, request, stage)
+            except (requests.RequestException, ValueError) as exc:
+                denied |= network_permission_denied(exc)
+                print(f"  [{provider_name}] error: {exc}", file=sys.stderr)
+                continue
             if not candidates:
                 continue
 
@@ -463,12 +477,15 @@ def search_and_download(
                     print(f"  review copy: {review}", file=sys.stderr)
                 return candidate, provider_name, stage
             except (requests.RequestException, OSError, RuntimeError, ValueError) as exc:
+                denied |= network_permission_denied(exc)
                 print(
                     f"    download failed for {candidate.title!r}: {exc}",
                     file=sys.stderr,
                 )
                 continue
 
+    if denied:
+        raise ImageNetworkDenied(NETWORK_HINT)
     return None, None, None
 
 
@@ -744,6 +761,9 @@ def fetch_url_replace(
     try:
         download_image(url, str(dst_path), headers={"User-Agent": USER_AGENT})
     except (requests.RequestException, OSError, RuntimeError, ValueError) as exc:
+        if network_permission_denied(exc):
+            print(NETWORK_HINT, file=sys.stderr)
+            return 1
         print(f"Error: failed to download {url}: {exc}", file=sys.stderr)
         return 1
     if not dst_path.exists():
@@ -967,9 +987,9 @@ def run_search_manifest(
 
     On success the rich provenance entry is appended to ``image_sources.json``
     (the credit source of truth) and the row's status flips to ``Sourced``.
-    A row that exhausts the provider/stage chain becomes ``Needs-Manual``
-    (terminal). Status is written back after each completion, so an interrupt
-    preserves finished rows. Returns ``(sourced, needs_manual, skipped)``.
+    A socket permission failure leaves the row ``Failed`` (retryable). Other
+    exhausted rows become ``Needs-Manual``. Each completion is saved immediately.
+    Returns ``(sourced, needs_manual, skipped)``.
     """
     items = manifest["items"]
     pending_idx = [
@@ -993,6 +1013,7 @@ def run_search_manifest(
 
     sourced_count = 0
     needs_manual_count = 0
+    denied_count = 0
     write_lock = threading.Lock()
 
     def _one(idx: int):
@@ -1008,6 +1029,8 @@ def run_search_manifest(
                 default_min_height=default_min_height,
             )
             return idx, manifest_item, error
+        except ImageNetworkDenied as exc:
+            return idx, None, exc
         except Exception as exc:  # noqa: BLE001 — provider code raises freely
             return idx, None, str(exc)[:500]
 
@@ -1025,6 +1048,11 @@ def run_search_manifest(
                     item.pop("last_error", None)
                     sourced_count += 1
                     print(f"  [OK]   {item['filename']} ({item['provider']})")
+                elif isinstance(error, ImageNetworkDenied):
+                    item["status"] = SEARCH_STATUS_FAILED
+                    item["last_error"] = str(error)
+                    denied_count += 1
+                    print(f"  [DENIED] {item['filename']} — {error}", file=sys.stderr)
                 else:
                     item["status"] = SEARCH_STATUS_NEEDS_MANUAL
                     item["last_error"] = error or "search failed"
@@ -1034,7 +1062,7 @@ def run_search_manifest(
 
     print(
         f"\n[Batch] Done: {sourced_count} sourced / {needs_manual_count} "
-        f"needs-manual ({skipped} pre-skipped). Manifest: {manifest_path}"
+        f"needs-manual / {denied_count} access denied ({skipped} pre-skipped). Manifest: {manifest_path}"
     )
     return sourced_count, needs_manual_count, skipped
 
@@ -1276,10 +1304,9 @@ def main(argv: Optional[list[str]] = None) -> int:
         except KeyboardInterrupt:
             print("\n\nInterrupted by user. Partial progress preserved in manifest.")
             return 130
-        # Mirror image_gen.py: a non-zero code flags rows that need manual
-        # attention. It is a signal, not a halt — the workflow (image-base.md
-        # §6) surfaces Needs-Manual rows and continues regardless.
-        return 1 if needs_manual else 0
+        # Report both terminal misses and retryable denials to the caller.
+        failed = any(it["status"] == SEARCH_STATUS_FAILED for it in manifest["items"])
+        return 1 if needs_manual or failed else 0
 
     # --- Single-query search mode ---
     if not args.query:
@@ -1305,14 +1332,18 @@ def main(argv: Optional[list[str]] = None) -> int:
     output_path = output_dir / args.filename
 
     print(f"Searching providers: {', '.join(providers)}", file=sys.stderr)
-    candidate, provider_name, stage = search_and_download(
-        providers,
-        request,
-        output_path=output_path,
-        strict_no_attribution=args.strict_no_attribution,
-        save_candidates=args.save_candidates,
-        max_candidates=args.max_candidates,
-    )
+    try:
+        candidate, provider_name, stage = search_and_download(
+            providers,
+            request,
+            output_path=output_path,
+            strict_no_attribution=args.strict_no_attribution,
+            save_candidates=args.save_candidates,
+            max_candidates=args.max_candidates,
+        )
+    except ImageNetworkDenied as exc:
+        print(exc, file=sys.stderr)
+        return 1
 
     if candidate is None:
         print(

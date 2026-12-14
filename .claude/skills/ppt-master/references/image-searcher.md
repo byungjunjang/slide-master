@@ -182,7 +182,7 @@ Use `required_terms` for **exact-entity images**: landmarks, people, companies, 
 
 For less-covered local attractions, keep the strict identity gate rather than progressively deleting location anchors or replacing proper names with category words. If strict metadata cannot prove the entity, mark the row `Needs-Manual` and use the manual URL path when the user supplies a confirmed source.
 
-The runner searches all `Pending` / `Failed` rows concurrently, appends each success to `image_sources.json` (the credit source of truth, idempotent on `filename`), and writes status back into `image_queries.json` — `Sourced` on success, `Needs-Manual` when the full provider/stage chain is exhausted. Status is saved after each completion, so an interrupted run preserves finished rows; re-running skips terminal rows. A single `web` row may still use single-query mode above.
+The runner searches `Pending` / `Failed` rows concurrently. It records each success in `image_sources.json` (the credit source of truth, idempotent on `filename`) and saves each result to `image_queries.json`. Success becomes `Sourced`. A socket permission denial with no successful fallback leaves the query `Failed` for retry (§8). Other exhausted rows become `Needs-Manual`. Re-running skips both terminal states. A single `web` row may still use single-query mode above.
 
 **Pacing**: free providers (Wikimedia/Openverse) are rate-sensitive, so batch concurrency defaults to a modest **3** (`--concurrency N`, or `IMAGE_SEARCH_CONCURRENCY` env). Use `--concurrency 1` to restore strict one-at-a-time pacing. Single-query mode is one request at a time by nature.
 
@@ -339,14 +339,17 @@ Use `attribution_text` from the manifest as the **starting point**. Compress for
 
 Extends [`image-base.md`](./image-base.md) §6.
 
+For an optional connectivity check in the agent's own session, run [`preflight.py`](../scripts/preflight.py) with `--check-image-network` only when web access is requested. It queries the two default search APIs with `tree` and skips image downloads. An API response does not establish access to the original image host.
+
 | Situation | Behavior |
 |---|---|
+| `[DENIED]` or socket permission error such as `WinError 10013` | Report the agent's command network restriction. Use an available scoped approval or retry the same batch once after access changes. Preserve `Failed` in the query file so the retry can find it. If still blocked, follow §6 for the deck's image status. Avoid asking the user to run shell commands or weaken protections. |
 | No candidates from any provider in either stage | Run the agent web search stage (§3.1) before giving up. Still nothing → mark row `Needs-Manual`. Suggest: shorter query or drop `--strict-no-attribution`. |
 | Single candidate fails to download (HTTP 403/404) | Dispatcher auto-falls through to the next ranked candidate. No user action. |
 | All candidates from one provider fail | Dispatcher moves to the next provider in the chain. |
 | Keyed provider has no API key | Silently skipped. Not an error. |
 
-CLI exit: `0` on success, `1` only when no acceptable image was found across the entire dispatch matrix.
+The CLI exits `0` on success or when no rows need processing. Exit `1` signals an error or unresolved rows in this run. Check the recorded reason before changing the query.
 
 ---
 
