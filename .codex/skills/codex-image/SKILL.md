@@ -3,7 +3,7 @@ name: codex-image
 description: |
   Generate images via Codex CLI's built-in image_gen tool (gpt-image-2). OAuth auth — no API key needed.
   Codex CLI의 내장 image_gen 도구로 이미지 생성. OAuth 인증으로 API 키 불필요.
-  Usage: /codex-image cherry blossom hanok, /codex-image --size 1024x1536 space cat, /codex-image --quality high seoul night
+  Usage: /codex-image cherry blossom hanok, /codex-image --size 1024x1536 space cat, /codex-image --transparent cat sticker
 ---
 
 # codex-image (Codex discovery stub)
@@ -28,6 +28,7 @@ On invocation:
 
 4. **Codex adaptation**: the canonical skill was written for Claude Code, which
    shells out through `codex exec` to reach `image_gen`. Inside Codex the
-   `image_gen` tool is built in — call it directly with the same
-   prompt/size/quality parameters instead of spawning a nested `codex exec`,
-   and keep the skill's output-path conventions.
+   `image_gen` tool is built in — call it directly instead of spawning a
+   nested `codex exec`: pass the prompt with the skill's aspect sentence and
+   set `transparent_background` for `--transparent` (the tool has no size or
+   quality argument), and keep the skill's output-path conventions.

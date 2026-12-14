@@ -3,8 +3,8 @@ name: codex-image
 description: |
   Generate images via Codex CLI's built-in image_gen tool (gpt-image-2). OAuth auth — no API key needed.
   Codex CLI의 내장 image_gen 도구로 이미지 생성. OAuth 인증으로 API 키 불필요.
-  Usage: /codex-image cherry blossom hanok, /codex-image --size 1024x1536 space cat, /codex-image --quality high seoul night
-argument-hint: "[--size <WxH>] [--quality low|medium|high] [--out <dir>] [--filename <stem>] [-n <count>] [--ref <image>]... <image prompt>"
+  Usage: /codex-image cherry blossom hanok, /codex-image --size 1024x1536 space cat, /codex-image --transparent cat sticker
+argument-hint: "[--size <WxH>] [--transparent] [--out <dir>] [--filename <stem>] [-n <count>] [--ref <image>]... <image prompt>"
 allowed-tools:
   - Bash
   - Read
@@ -56,8 +56,9 @@ Extract from `$ARGUMENTS`:
 
 | Flag | Values | Default | Description |
 |------|--------|---------|-------------|
-| `--size` | `1024x1024`, `1024x1536`, `1536x1024`, `auto` | `1024x1024` | Image dimensions |
-| `--quality` | `low`, `medium`, `high`, `auto` | `auto` | Generation quality |
+| `--size` | `1024x1024`, `1024x1536`, `1536x1024`, `auto` | `auto` | Image shape, sent as an aspect sentence in the prompt (Step 5). `auto` lets the model choose |
+| `--quality` | `low`, `medium`, `high`, `auto` | none | Accepted and ignored: `image_gen` always uses `auto` |
+| `--transparent` | flag | off | Real alpha background through the tool's `transparent_background` argument |
 | `--out` | directory path (inside the project root) | project root | Save location |
 | `--filename` | name without extension | `codex-image-<timestamp>` | Output filename stem |
 | `-n` | 1–10 | `1` | Number of images |
@@ -73,7 +74,7 @@ If a user typed a prompt that is too vague to act on, ask what they want before 
 
 ## Step 3 — Normalize Background Phrasing
 
-`gpt-image-2` cannot output real alpha. Asked for a "transparent background", it paints a gray-and-white checkerboard (the pattern editors use to display transparency) into the pixels, which looks broken on any backdrop. Rewrite transparency phrasing to a clean solid background before generating. A backdrop color the caller named (`#FAFAF9 background`, `white background`, `흰색 배경`) is left as is and becomes the solid fill.
+Skip this step when `--transparent` is set. Without that flag the tool renders an opaque image, and a prompt that only says "transparent background" has come out as a painted gray-and-white checkerboard (the pattern editors use to display transparency), which looks broken on any backdrop. Rewrite transparency phrasing to a clean solid background before generating. A backdrop color the caller named (`#FAFAF9 background`, `white background`, `흰색 배경`) is left as is and becomes the solid fill.
 
 ```bash
 _PROMPT=$(printf '%s' "${_PROMPT}" | perl -CSD -Mutf8 -pe '
@@ -84,7 +85,7 @@ _PROMPT=$(printf '%s' "${_PROMPT}" | perl -CSD -Mutf8 -pe '
 echo "[codex-image] prompt after background normalization: ${_PROMPT}"
 ```
 
-When writing prompts for this skill, ask for `clean solid <color> background` directly instead of a transparent one. If the user needs a cut-out asset, generate on a flat solid color and remove the background afterward in an image editor.
+When writing prompts for this skill, ask for `clean solid <color> background` directly. If the user needs a cut-out asset, use `--transparent`; wording in the prompt does not produce alpha.
 
 ## Step 4 — Resolve Paths
 
@@ -123,19 +124,32 @@ if [ "${#_REFS[@]}" -gt 0 ]; then
   _REF_LINE="Treat the attached reference images as controls, not inspiration: follow each one for the role the prompt gives it. If the prompt text and a reference disagree, follow the reference. Attached, in order: $(printf "'%s' " "${_REFS[@]}")"
 fi
 
+# image_gen has no size argument: the shape goes into the prompt as its last sentence.
+case "${_SIZE:-auto}" in
+  auto)      _SHAPE="" ;;
+  1024x1024) _SHAPE=" Square image, 1:1 aspect ratio." ;;
+  1536x1024) _SHAPE=" Landscape image, 3:2 aspect ratio." ;;
+  1024x1536) _SHAPE=" Portrait image, 2:3 aspect ratio." ;;
+  *)         _SHAPE=" Image aspect ratio ${_SIZE/x/:}." ;;
+esac
+
+# --transparent sets _TRANSPARENT=1.
+_BG_LINE="Background: render on a clean, single, solid flat background. Do not paint a transparency checkerboard (alternating gray and white squares). If the prompt implies a transparent or missing background, use the backdrop color it names, otherwise plain white."
+if [ -n "${_TRANSPARENT}" ]; then
+  _BG_LINE="Background: set the image_gen tool's transparent_background argument to true. Do not paint a backdrop or a checkerboard."
+fi
+
 _TASK=$(cat <<EOF
 Perform the following tasks:
 1. Use the built-in image_gen tool to generate ${_N:-1} image(s).
 2. Image prompt (everything between the markers, verbatim):
 ---PROMPT---
-${_PROMPT}
+${_PROMPT}${_SHAPE}
 ---END PROMPT---
 3. ${_REF_LINE}
-4. Background: render on a clean, single, solid flat background. Do not paint a transparency checkerboard (alternating gray and white squares); gpt-image-2 has no real alpha, so a transparent request comes out as painted squares. If the prompt implies a transparent or missing background, use the backdrop color it names, otherwise plain white.
-5. Size: ${_SIZE:-1024x1024}
-6. Quality: ${_QUALITY:-auto}
-7. Copy the generated image to '${_OUT_DIR}/${_FILENAME}.png'. For multiple images use '${_OUT_DIR}/${_FILENAME}-1.png', '-2.png', and so on. Do not overwrite existing files.
-8. Print the absolute saved file path(s) and file size in bytes.
+4. ${_BG_LINE}
+5. Copy the generated image to '${_OUT_DIR}/${_FILENAME}.png'. For multiple images use '${_OUT_DIR}/${_FILENAME}-1.png', '-2.png', and so on. Do not overwrite existing files.
+6. Print the absolute saved file path(s) and file size in bytes.
 EOF
 )
 
@@ -145,7 +159,7 @@ for r in "${_REFS[@]}"; do _ARGS+=(-i "$r"); done
 printf '%s\n' "${_TASK}" | codex "${_ARGS[@]}" 2>&1
 ```
 
-Bash tool timeout: 600000 ms (10 min). A medium 1536x1024 image takes 1–2 minutes; `--quality high` and `--ref` runs take longer.
+Bash tool timeout: 600000 ms (10 min). One image takes 1–2 minutes; `--ref` runs take longer.
 
 Flag notes:
 
@@ -153,6 +167,7 @@ Flag notes:
 - `-i <file>` takes several values, so the `-i` flags go last. Placed before the other arguments, it can swallow the next one as a file name. One `-i` per reference.
 - `-s workspace-write` lets Codex copy the file into the project. `--skip-git-repo-check` lets it run outside a git repo.
 - With `--ref`, the prompt should say what each reference controls (for example: line art = silhouette, depth map = camera, material map = material zones).
+- `image_gen` takes only a prompt, reference images and `transparent_background`. It has no size or quality argument, so `--size` becomes the aspect sentence above and `--quality` changes nothing. In a 2026-12-14 test on Codex 0.177.4 the 3:2 and 2:3 sentences returned 1536x1024 and 1024x1536, and the 1:1 sentence returned 1254x1254: `--size` sets the shape, not exact pixels.
 
 ## Step 6 — Verify and Display
 
@@ -164,7 +179,7 @@ ls -l "${_OUT_DIR}/${_FILENAME}.png" "${_OUT_DIR}/${_FILENAME}"-[0-9]*.png 2>/de
 
 If Codex printed a path but no file is on disk, report the failure; do not say an image was produced.
 
-Then open each saved image with the Read tool. The user sees the result, and you can check it against the prompt. If it shows a painted checkerboard or clearly misses the prompt, say so and offer a rerun with an explicit solid background color.
+Then open each saved image with the Read tool. The user sees the result, and you can check it against the prompt. If it shows a painted checkerboard or clearly misses the prompt, say so and offer a rerun with an explicit solid background color. A `--transparent` PNG has no backdrop, so the preview shows its empty area as black; that is expected.
 
 ```
 ═══════════════════════════════════════════════
@@ -172,7 +187,7 @@ IMAGE GENERATED / 이미지 생성 완료
 ═══════════════════════════════════════════════
 Prompt: <prompt used>
 Size: <size>
-Quality: <quality>
+Transparent: <yes or no>
 Count: <n>
 References: <ref paths, or none>
 Auth: OAuth (ChatGPT)
@@ -190,7 +205,7 @@ Follow-up for standalone use: run `/codex-image` again for another image; in a N
 | Auth expired | "Codex OAuth expired. Run `codex login` again." / "OAuth 인증 만료. `codex login` 다시 실행." |
 | Model access denied | "No access to gpt-image-2. Check your OpenAI plan." / "gpt-image-2 접근 권한 없음. OpenAI 플랜 확인." |
 | Model requires a newer Codex | The model in `~/.codex/config.toml` is newer than the installed CLI. Suggest `npm install -g @openai/codex@latest`, or pass `-m <model>` for this run. Do not edit the user's config. |
-| Timeout (>10 min) | Retry once with a lower `--quality`, then report. / "생성 시간 초과. 낮은 `--quality`로 한 번 재시도." |
+| Timeout (>10 min) | Retry once, then report. / "생성 시간 초과. 한 번 재시도 후 보고." |
 | Rate limit | "API rate limited. Wait and retry." / "API 호출 제한. 잠시 후 재시도." |
 | Trust error | Check the `--skip-git-repo-check` flag or add the project to `~/.codex/config.toml`. |
 | Missing `--ref` file | Stop before calling Codex and report the missing path. / Codex 호출 전에 중단하고 누락 경로 보고. |
@@ -200,3 +215,4 @@ Follow-up for standalone use: run `/codex-image` again for another image; in a N
 
 - Inside a Codex session, call the built-in `image_gen` tool directly. A nested `codex exec` started from inside Codex gets 401.
 - Do not call the OpenAI REST API with the OAuth token; it returns 401.
+- The image model is fixed by the Codex CLI (`gpt-image-2` in 0.177.4) and `image_gen` takes no model argument. Images 2.6 cannot be selected on the OAuth route (openai/codex issue 59890); do not rename the model here until the CLI changes.
