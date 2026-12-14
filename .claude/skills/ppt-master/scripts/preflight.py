@@ -14,6 +14,7 @@ Usage:
 Examples:
     python3 scripts/preflight.py
     python3 scripts/preflight.py --needs-images
+    python3 scripts/preflight.py --check-image-network
     python3 scripts/preflight.py --strict
 
 Dependencies:
@@ -153,6 +154,35 @@ def check_image_backend() -> list[str]:
     ]
 
 
+def check_image_network() -> tuple[bool, list[str]]:
+    """Probe the two public search APIs only on request. Never send deck content."""
+    try:
+        import requests
+    except ImportError:
+        return False, ["web image checks require requests — install with python -m pip install requests"]
+
+    from image_sources import provider_openverse, provider_wikimedia
+    from image_sources.provider_common import ImageSearchRequest, network_permission_denied
+
+    issues = []
+    reachable = False
+    for provider, limit in ((provider_openverse, "page_size"), (provider_wikimedia, "search_limit")):
+        try:
+            provider.search(ImageSearchRequest(query="tree"), timeout=4, **{limit: 1})
+        except (requests.RequestException, ValueError) as exc:
+            if network_permission_denied(exc):
+                detail = "connection denied — check the agent's command network permissions"
+            elif isinstance(exc, requests.HTTPError) and exc.response is not None:
+                detail = f"HTTP {exc.response.status_code} — check provider policy or rate limits"
+            else:
+                detail = f"{type(exc).__name__} — check network, proxy and provider availability"
+            issues.append(f"{provider.API_URL} — {detail}")
+        else:
+            reachable = True
+            print(f"  [web images] {provider.API_URL} — API responded", file=sys.stderr)
+    return reachable, issues
+
+
 def check_codex_stubs() -> list[str]:
     """Dual-host drift gate: .codex/skills stubs must match a fresh build from
     the canonical .claude/skills tree (see AGENTS.md / CLAUDE.md cross-harness
@@ -202,6 +232,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--needs-images", action="store_true",
                         help="also check AI image generation (Path A) readiness")
+    parser.add_argument("--check-image-network", action="store_true",
+                        help="query Openverse and Wikimedia with 'tree' (no project data or image downloads)")
     parser.add_argument("--strict", action="store_true",
                         help="treat warnings as failures")
     return parser
@@ -216,6 +248,13 @@ def main(argv: Optional[list[str]] = None) -> int:
     warnings = check_optional_deps() + check_fonts() + check_officecli()
     if args.needs_images:
         warnings += check_image_backend()
+    if os.environ.get("CODEX_SANDBOX_NETWORK_DISABLED") == "1":
+        print("  [web images] This session reports restricted command networking. "
+              "Before choosing web photos, check HTTPS permissions in the agent or use local images. "
+              "See README.md (WinError 10013).", file=sys.stderr)
+    if args.check_image_network:
+        reachable, issues = check_image_network()
+        (warnings if reachable else failures).extend(issues)
 
     for w in warnings:
         print(f"  ! WARN {w}", file=sys.stderr)
@@ -229,7 +268,8 @@ def main(argv: Optional[list[str]] = None) -> int:
             print(f"  ✗ {f}", file=sys.stderr)
         return 1
     suffix = f" ({len(warnings)} warning(s))" if warnings else ""
-    print(f"[preflight] PASS — environment ready{suffix}")
+    scope = "web image APIs checked" if args.check_image_network else "web image APIs not tested"
+    print(f"[preflight] PASS — environment ready{suffix} ({scope})")
     return 0
 
 

@@ -268,6 +268,8 @@ Multi-deck: several PPTX files may be imported into one main-pipeline project �
 python3 ${SKILL_DIR}/scripts/preflight.py            # add --needs-images when the deck will generate AI images
 ```
 
+If preflight reports restricted command networking and web photos are relevant, mention the limitation during the existing design confirmation. Offer local images or illustrations there. For an explicit connectivity check, run the same Python with `preflight.py --check-image-network` in the agent session. This optional check sends the fixed query `tree` to Openverse and Wikimedia. Keep offline runs free of these requests. For retries see [`image-searcher.md`](references/image-searcher.md) §8.
+
 **✅ Checkpoint — Confirm project structure created successfully, `sources/` contains all source files, converted materials are ready. Proceed to Step 3.**
 
 ---

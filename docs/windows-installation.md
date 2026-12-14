@@ -28,15 +28,15 @@ Python is the only hard requirement.
 
 **Option A — Download ZIP** (easiest):
 
-1. Go to [github.com/hugohe3/ppt-master](https://github.com/hugohe3/ppt-master)
+1. Go to [github.com/byungjunjang/slide-master](https://github.com/byungjunjang/slide-master)
 2. Click the green **Code** button → **Download ZIP**
-3. Unzip to `C:\Users\YourName\ppt-master`
+3. Extract the ZIP and open the folder containing `AGENTS.md` and `requirements.txt`.
 
 **Option B — Git Clone** (requires [Git](https://git-scm.com/downloads)):
 
 ```powershell
-git clone https://github.com/hugohe3/ppt-master.git
-cd ppt-master
+git clone https://github.com/byungjunjang/slide-master.git
+cd slide-master
 ```
 
 ---
@@ -44,11 +44,10 @@ cd ppt-master
 ## Step 3 — Install Dependencies
 
 ```powershell
-cd C:\Users\YourName\ppt-master   # ← adjust to your actual path
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 ```
 
-> If `pip` is not recognized, try `python -m pip install -r requirements.txt`.
+Run this command from the repository folder using the Python interpreter your agent will use.
 
 Wait for it to finish. You should see `Successfully installed ...` at the end.
 
@@ -60,15 +59,23 @@ Wait for it to finish. You should see `Successfully installed ...` at the end.
 python -c "import pptx; import fitz; print('All core dependencies OK')"
 ```
 
-✅ Output: `All core dependencies OK` → you're good.
+If you see `All core dependencies OK`, the Python imports work.
 
-❌ Error → see [Troubleshooting](#troubleshooting) below.
+For import errors, see [Troubleshooting](#troubleshooting).
+
+### Optional check for web photos
+
+Paste this into the agent chat that will build the presentation.
+
+> From the repository root, run `python .claude/skills/ppt-master/scripts/preflight.py --check-image-network` using the same Python as the deck. Report which image providers responded. Leave my settings unchanged.
+
+The check sends a fixed query (`tree`) to Openverse and Wikimedia Commons. It sends no project content and downloads no pictures. One working API is enough for the network check unless you use `--strict`. The default checks and `--needs-images` skip these requests. See [web photo troubleshooting](#web-photo-access) if a connection fails.
 
 ---
 
 ## Step 5 — Run a Minimal Example
 
-Open your AI editor (Cursor, VS Code + Copilot, etc.), open the `ppt-master` folder, and type in the chat:
+Open the repository folder in your AI editor and type in the chat:
 
 ```
 Please create a simple 3-page test PPT with a cover, one content page, and a closing page. Topic: "Hello World".
@@ -89,6 +96,14 @@ With Python and `requirements.txt` installed, you already have everything needed
 ---
 
 ## Troubleshooting
+
+### Web photo access
+
+If PowerShell works but the agent gets `WinError 10013`, check outbound HTTPS permissions for commands running in that agent session. Browser search and local previews use separate permissions. See [OpenAI's sandbox guide](https://learn.chatgpt.com/docs/sandboxing) for Work and Codex.
+
+- For `connection denied`, check the session policy or ask your administrator about `api.openverse.org`, `commons.wikimedia.org` and the specific image host. Keep the firewall and file access protections in place.
+- For HTTP 403 or 429, check the provider or proxy policy and rate limits. A successful API request does not guarantee access to each image host.
+- Once access is available, ask the agent to rerun the same batch. It retries `Pending` and `Failed` rows and preserves `Sourced` and `Needs-Manual` rows. If access stays restricted, choose local images in the design confirmation.
 
 ### `python` was not found or opens Microsoft Store
 
@@ -147,5 +162,4 @@ Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
 ## Still stuck?
 
 - 📖 [FAQ](./faq.md)
-- 🐛 [GitHub Issues](https://github.com/hugohe3/ppt-master/issues) — include your Python version, Windows version, and full error message
-- 💬 [GitHub Discussions](https://github.com/hugohe3/ppt-master/discussions)
+- [GitHub Issues](https://github.com/byungjunjang/slide-master/issues) — include the agent, Python and Windows versions and the error code. Remove credentials, project data and private URLs before posting.
