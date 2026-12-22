@@ -423,19 +423,22 @@ def _emit_mergeable_paragraph(
 
     # Normalize authoring variants before the downstream converter reads the
     # paragraph: a line-break tspan may be followed by direct-child inline
-    # formatting tspans. Move those inline runs under the line-break tspan so
-    # every direct child of <text> is one logical visual line.
+    # formatting tspans or by bare text. Wrap such a line in an unstyled tspan,
+    # so every direct child of <text> is one logical visual line, no text after
+    # a tspan is lost, and the first run's style stays on the first run.
     normalized_lines: list[ET.Element] = []
     for group in line_groups:
         line = group[0]
-        for inline_tspan in group[1:]:
-            try:
-                text_el.remove(inline_tspan)
-            except ValueError:
-                pass
-            if inline_tspan.tail and not inline_tspan.tail.strip():
-                inline_tspan.tail = None
-            line.append(inline_tspan)
+        if len(group) > 1 or (line.tail or "").strip():
+            line = ET.Element(f"{{{SVG_NS}}}tspan")
+            text_el.insert(list(text_el).index(group[0]), line)
+            for run in group:
+                text_el.remove(run)
+                if run.tail and not run.tail.strip() and "\n" in run.tail:
+                    run.tail = None
+                line.append(run)
+            for k in ("x", "y", "dy"):
+                group[0].attrib.pop(k, None)
         normalized_lines.append(line)
 
     for child in list(text_el):
@@ -555,7 +558,7 @@ def flatten_text_with_tspans(
         current_line_lead_text = None
         
         # Leading text directly under <text>
-        lead_text = (text_el.text or "").strip()
+        lead_text = (text_el.text or "").lstrip()
         if lead_text:
             current_line_lead_text = lead_text
 
@@ -581,7 +584,7 @@ def flatten_text_with_tspans(
                 cur_x, cur_y = nx, ny
             
             # If content is not empty, add to the current line
-            if content.strip():
+            if content.strip() or (child.tail or "").strip():
                 current_line_tspans.append(child)
         
         # Process the last line
@@ -663,7 +666,8 @@ def _create_text_element_from_line(
         ne.set("transform", p_tf)
 
     # Compact path: a single tspan with no nested inline runs collapses to <text>text</text>
-    if not lead_text and len(tspans) == 1 and not _has_tspan_children(tspans[0]):
+    if (not lead_text and len(tspans) == 1 and not _has_tspan_children(tspans[0])
+            and not (tspans[0].tail or "").strip()):
         tspan = tspans[0]
         content = collect_text_content(tspan)
 
