@@ -758,6 +758,19 @@ def parse_font_family(font_family_str: str) -> dict[str, str]:
     return {'latin': final_latin, 'ea': ea_font}
 
 
+# First baseline of an exactly spaced (a:spcPts) paragraph, as a share of the
+# spacing. Measured in PowerPoint 16.118 for Mac; font and size do not matter.
+EXACT_SPACING_BASELINE = 0.77
+
+
+def text_ascent_em(font_family: str) -> float:
+    """Distance from a single-spaced line's top to its baseline, in em."""
+    first_family = font_family.split(',')[0].strip().strip("'\"")
+    # Pretendard: hhea ascender of the bundled TTF faces.
+    # shortcut: every other font shares 0.85, add its ascender once decks use it.
+    return 0.952 if first_family.startswith('Pretendard') else 0.85
+
+
 def is_cjk_char(ch: str) -> bool:
     """Check if a character is CJK (Chinese/Japanese/Korean)."""
     cp = ord(ch)

@@ -30,6 +30,7 @@ from .emu_units import (
     NS, Xfrm, fmt_num, emu_to_px, hundredths_pt_to_px,
 )
 from .fill_to_svg import resolve_fill
+from svg_to_pptx.drawingml.utils import EXACT_SPACING_BASELINE, text_ascent_em
 
 
 # ---------------------------------------------------------------------------
@@ -73,6 +74,7 @@ class TextParagraph:
     indent_px: float = 0.0
     margin_left_px: float = 0.0
     line_height_ratio: float = DEFAULT_LINE_HEIGHT_RATIO
+    exact_line_height_px: float = 0.0  # a:lnSpc/a:spcPts; 0 = use the ratio
     space_before_px: float = 0.0
     space_after_px: float = 0.0
     bullet_prefix: str = ""  # rendered prefix like '• ' or '1. '
@@ -405,6 +407,10 @@ def _parse_paragraph(
     para.margin_left_px = _emu_px_attr_chain(para_style_chain, "marL", 0.0)
     para.indent_px = _emu_px_attr_chain(para_style_chain, "indent", 0.0)
     para.line_height_ratio = _line_height_ratio(para_style_chain)
+    # Nearest a:lnSpc wins, so a paragraph's spcPct hides an inherited spcPts.
+    para.exact_line_height_px = _spacing_points_px(
+        (_child_chain(para_style_chain, "a:lnSpc"),), "a:spcPts",
+    )
     para.space_before_px = _spacing_points_px(para_style_chain, "a:spcBef/a:spcPts")
     para.space_after_px = _spacing_points_px(para_style_chain, "a:spcAft/a:spcPts")
     para.bullet_prefix = _resolve_bullet_prefix(
@@ -1009,6 +1015,8 @@ def _paragraph_height_from_lines(p: TextParagraph,
 
 
 def _line_height(p: TextParagraph, line: list[TextRun]) -> float:
+    if p.exact_line_height_px:
+        return p.exact_line_height_px
     max_font = max((r.font_size_px for r in line), default=DEFAULT_FONT_SIZE_PX)
     return max_font * p.line_height_ratio
 
@@ -1079,7 +1087,14 @@ def _emit_paragraph(
     first_line = lines[first_line_idx]
     first_run = first_line[0] if first_line else None
     first_font = first_run.font_size_px if first_run else DEFAULT_FONT_SIZE_PX
-    first_baseline = top_y + 0.85 * first_font
+    # Same rule as convert_text, so a round trip keeps the frame position.
+    if para.exact_line_height_px:
+        first_baseline = top_y + EXACT_SPACING_BASELINE * para.exact_line_height_px
+    else:
+        ascent_em = (
+            text_ascent_em(first_run.font_family) if first_run and len(lines) == 1 else 0.85
+        )
+        first_baseline = top_y + ascent_em * first_font
 
     spans: list[str] = []
     for line_idx, line in enumerate(lines):
@@ -1087,17 +1102,16 @@ def _emit_paragraph(
             # Blank line (e.g. consecutive a:br): still advance baseline
             spans.append(
                 f'<tspan x="{fmt_num(anchor_x)}" '
-                f'dy="{fmt_num(first_font * para.line_height_ratio)}"></tspan>'
+                f'dy="{fmt_num(para.exact_line_height_px or first_font * para.line_height_ratio)}"></tspan>'
             )
             continue
-        line_font = max(r.font_size_px for r in line)
         for run_idx, run in enumerate(line):
             attrs = _run_tspan_attrs(run)
             if run_idx == 0 and line_idx > 0:
                 # Start-of-line tspan: position via x + dy
                 spans.append(
                     f'<tspan x="{fmt_num(anchor_x)}" '
-                    f'dy="{fmt_num(line_font * para.line_height_ratio)}"'
+                    f'dy="{fmt_num(_line_height(para, line))}"'
                     f'{attrs}>{_xml_escape(run.text)}</tspan>'
                 )
             else:

@@ -2,8 +2,8 @@
 """
 PPT Master - Native Export Regression Check
 
-Reproduce two native-export defects that made PowerPoint desktop reject a deck
-or re-wrap text, and assert the fixes still hold. Contributor diagnostic, not a
+Reproduce four native-export defects that made PowerPoint desktop reject a
+deck, re-wrap text, or draw text too low, and assert the fixes still hold. Contributor diagnostic, not a
 runtime gate.
 
     1. Partial preset adjustment list: a ``rightArrow`` with only
@@ -16,6 +16,11 @@ runtime gate.
        display fonts (Gmarket Sans digits/Latin) re-wrapped in PowerPoint.
        Visual lines must stay explicit ``<a:br/>`` breaks and the frame must
        carry width headroom (placeholder carriers use their design zone).
+    3. Single-line baseline: the frame top assumed a 0.85em ascent, but
+       Pretendard's is 0.952em, so text landed about 10% of its size too low.
+    4. Paragraph baseline: with exact line spacing PowerPoint puts the first
+       baseline at 0.77 of the spacing, not at the font's ascent, so widely
+       spaced paragraphs landed too low. The import side ignored the spacing.
 
 Usage:
     python3 scripts/check_export_regressions.py
@@ -27,12 +32,15 @@ Dependencies:
 from __future__ import annotations
 
 import re
+import struct
 import sys
 import tempfile
 from pathlib import Path
 
 from console_encoding import configure_utf8_stdio
+from pptx_to_svg.emu_units import Xfrm
 from pptx_to_svg.preset_authoring import render_preset_shape_fragment
+from pptx_to_svg.txbody_to_svg import convert_txbody
 from svg_quality_checker import SVGQualityChecker
 from svg_to_pptx.drawingml.converter import convert_svg_to_slide_shapes
 from xml.etree import ElementTree as ET
@@ -59,6 +67,22 @@ _TITLE_SVG = f"""<svg xmlns="{_SVG_NS}" viewBox="0 0 1280 720" width="1280" heig
   </g>
 </svg>
 """
+
+_BASELINE_SVG = f"""<svg xmlns="{_SVG_NS}" viewBox="0 0 1280 720" width="1280" height="720">
+  <text x="60" y="300" font-family="'Pretendard ExtraBold', Pretendard, sans-serif"
+        font-size="120" fill="#000000">10원</text>
+  <text x="60" y="600" font-family="Arial, sans-serif" font-size="100" fill="#000000">Arial</text>
+</svg>
+"""
+_SPACED_PARAGRAPH_SVG = f"""<svg xmlns="{_SVG_NS}" viewBox="0 0 1280 720" width="1280" height="720">
+  <text x="60" y="300" font-family="Pretendard, sans-serif" font-size="48" fill="#000000"
+        ><tspan x="60">첫째 줄</tspan><tspan x="60" dy="72">둘째 줄</tspan></text>
+</svg>
+"""
+_PRETENDARD_TTF = (
+    Path(__file__).resolve().parent.parent
+    / 'assets/fonts/Pretendard/ttf/Pretendard-ExtraBold.ttf'
+)
 
 
 def _slide_xml(svg_text: str, tmp: Path, name: str) -> str:
@@ -129,11 +153,56 @@ def check_paragraph_frames(tmp: Path) -> None:
     )
 
 
+def _shape_top_px(shape_xml: str) -> float:
+    return int(re.search(r'<a:off x="-?\d+" y="(-?\d+)"', shape_xml).group(1)) / EMU_PER_PX
+
+
+def check_single_line_baseline(tmp: Path) -> None:
+    data = _PRETENDARD_TTF.read_bytes()
+    tables = {
+        data[12 + 16 * i:16 + 16 * i]: struct.unpack_from('>I', data, 20 + 16 * i)[0]
+        for i in range(struct.unpack_from('>H', data, 4)[0])
+    }
+    units_per_em = struct.unpack_from('>H', data, tables[b'head'] + 18)[0]
+    ascent = struct.unpack_from('>h', data, tables[b'hhea'] + 4)[0] / units_per_em
+
+    slide = _slide_xml(_BASELINE_SVG, tmp, 'baseline.svg')
+    baseline = _shape_top_px(_text_shape(slide, '10원')) + ascent * 120
+    assert abs(baseline - 300) < 0.5, (
+        f'Pretendard baseline lands at {baseline:.1f}px instead of 300px'
+    )
+    assert abs(_shape_top_px(_text_shape(slide, 'Arial')) - (600 - 85)) < 0.5, (
+        'fonts without known metrics must keep the 0.85em offset'
+    )
+
+
+def check_paragraph_baseline(tmp: Path) -> None:
+    shape = _text_shape(_slide_xml(_SPACED_PARAGRAPH_SVG, tmp, 'spaced.svg'), '첫째 줄')
+    assert '<a:lnSpc><a:spcPts val="5400"/></a:lnSpc>' in shape
+    top = _shape_top_px(shape)
+    # PowerPoint 16.118 for Mac, 48px text on 72px spacing: baseline 54.8px below the top.
+    assert abs(top + 54.8 - 300) < 1, (
+        f'paragraph baseline lands at {top + 54.8:.1f}px in PowerPoint instead of 300px'
+    )
+
+    root = ET.fromstring(
+        '<r xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" '
+        f'xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">{shape}</r>'
+    )
+    tx_body = root.find('.//{http://schemas.openxmlformats.org/presentationml/2006/main}txBody')
+    svg = convert_txbody(tx_body, Xfrm(60, top, 600, 200), None).svg
+    first_y = float(re.search(r'<text[^>]* y="([\d.]+)"', svg).group(1))
+    assert abs(first_y - 300) < 0.5, f'import puts the first line at {first_y}px, not 300px'
+    assert 'dy="72"' in svg, 'import must keep the exact 72px line spacing'
+
+
 def main() -> int:
     configure_utf8_stdio()
     checks = (
         ('partial preset adjustment list', check_partial_adjustments),
         ('paragraph-mode frame width', check_paragraph_frames),
+        ('single-line baseline', check_single_line_baseline),
+        ('paragraph baseline', check_paragraph_baseline),
     )
     failures = 0
     with tempfile.TemporaryDirectory() as tmp_dir:

@@ -37,7 +37,8 @@ from .utils import (
     rect_to_dml_xfrm,
     combine_opacity, parse_hex_color, parse_svg_color,
     resolve_url_id, get_effective_filter_id,
-    parse_inline_style, parse_font_family, estimate_text_width,
+    parse_inline_style, parse_font_family, text_ascent_em, EXACT_SPACING_BASELINE,
+    estimate_text_width,
     is_cjk_char, is_hangul_char,
     detect_text_lang, font_px_to_hpt, resolve_text_run_fonts,
     matrix_multiply, parse_transform_matrix, transform_point, _xml_escape,
@@ -2463,7 +2464,10 @@ def convert_text(elem: ET.Element, ctx: ConvertContext) -> ShapeResult | None:
     else:
         box_x = x - padding
 
-    box_y = y - font_size * 0.85
+    if paragraph_runs is not None:
+        box_y = y - line_height_px * EXACT_SPACING_BASELINE
+    else:
+        box_y = y - font_size * text_ascent_em(fonts['latin'])
     box_w = text_width + padding * 2
     if paragraph_runs is not None and text_anchor == 'start':
         bounds = ctx.placeholder_bounds
