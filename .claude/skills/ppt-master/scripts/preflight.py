@@ -88,6 +88,24 @@ def check_optional_deps() -> list[str]:
     return warns
 
 
+def check_render_browser() -> list[str]:
+    """Launch the page-render browser once. An importable playwright without a
+    browser used to pass here while every page check was skipped in silence."""
+    if _module_missing("playwright"):
+        return []  # already reported by check_optional_deps()
+    from playwright.sync_api import sync_playwright
+    from visual_review import launch_chromium
+    try:
+        with sync_playwright() as p:
+            launch_chromium(p).close()
+        return []
+    except Exception as exc:  # noqa: BLE001 — Playwright raises its own Error type
+        return [
+            f"page-render browser cannot launch ({str(exc).splitlines()[0][:120]}) — Step 6 "
+            f"pixel checks cannot run; install Chrome or: python3 -m playwright install chromium"
+        ]
+
+
 def _font_dirs() -> list[Path]:
     """Font directories, user-level first — that is where an install-local
     family like Pretendard lands, so we find it before scanning the much
@@ -245,7 +263,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     args = parser.parse_args(argv)
 
     failures = check_core_deps() + check_codex_stubs()
-    warnings = check_optional_deps() + check_fonts() + check_officecli()
+    warnings = check_optional_deps() + check_render_browser() + check_fonts() + check_officecli()
     if args.needs_images:
         warnings += check_image_backend()
     if os.environ.get("CODEX_SANDBOX_NETWORK_DISABLED") == "1":

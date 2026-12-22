@@ -19,7 +19,7 @@ Usage:
 Exit codes (per references/visual-review.md §7):
     0 — all requested pages rendered
     2 — live-preview server not reachable for this project
-    3 — rendering backend (playwright + chromium) missing or unable to launch
+    3 — rendering backend (playwright + Chromium / Chrome / Edge) missing or unable to launch
     4 — one or more page-level render failures (details in stderr)
 
 Output: JSON summary printed to stdout, PNGs written to <project>/.preview/.
@@ -124,6 +124,19 @@ def fetch_slide_text(server_url: str, page_name: str, timeout: float = 5.0) -> i
     return len(payload['content'])
 
 
+def launch_chromium(playwright):
+    """Launch Playwright's own Chromium, else the installed Chrome or Edge."""
+    try:
+        return playwright.chromium.launch()
+    except Exception as bundled_error:  # noqa: BLE001 — Playwright raises its own Error type
+        for channel in ('chrome', 'msedge'):
+            try:
+                return playwright.chromium.launch(channel=channel)
+            except Exception:  # noqa: BLE001
+                continue
+        raise bundled_error
+
+
 def render_pages(server_url: str, pages: list[str], preview_dir: Path) -> list[dict]:
     """Render all requested pages in a single browser session.
 
@@ -151,7 +164,7 @@ async (pageName) => {
 """
 
     with sync_playwright() as p:
-        browser = p.chromium.launch()
+        browser = launch_chromium(p)
         try:
             context = browser.new_context(viewport={'width': 1280, 'height': 720})
             for page_name in pages:
