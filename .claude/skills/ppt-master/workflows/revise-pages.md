@@ -66,13 +66,15 @@ python3 ${SKILL_DIR}/scripts/revision_guard.py start <project_path> --pages 7 --
 
 **Hard rule**: in `local` mode, edit only the declared units, with exact-string replacements inside them.
 
+**Tables**: when the unit is a table drawn by `table_svg.py` (its group carries that comment), edit the JSON and run `table_svg.py` on the page; never edit the drawn cells.
+
 **Forbidden — local edits**:
 - Rewriting the whole page file
 - Renaming or reusing a top-level `id`
 - Changing root `<svg>` attributes
 - Reformatting, re-indenting, or tidying undeclared units
 
-**`page` mode**: read [`executor-base.md`](../references/executor-base.md), `spec_lock.md`, and the page's `design_spec.md` §IX row, then re-author the page under the Executor rules. Keep the file name. On a structured template deck, keep every `data-pptx-layer="master"` / `"layout"` atom identical to the other pages that use the same Master / Layout. Write `data-design-revision` on the root `<svg>`.
+**`page` mode**: read [`executor-cheatcard.md`](../references/executor-cheatcard.md) (on a structured deck [`executor-base.md`](../references/executor-base.md) instead), `spec_lock.md`, and the page's `design_spec.md` §IX row, then re-author the page under the Executor rules. Keep the file name. On a structured template deck, keep every `data-pptx-layer="master"` / `"layout"` atom identical to the other pages that use the same Master / Layout. Write `data-design-revision` on the root `<svg>`.
 
 ---
 
@@ -87,7 +89,7 @@ python3 ${SKILL_DIR}/scripts/visual_review.py <project_path> --pages <NN> --serv
 
 - **Hard rule**: run the checker on the whole deck, without `--pages` — a page-scoped run skips the deck-wide contract checks (structured-template Layout / placeholder consistency) that make export fail later.
 - Fix the errors this edit introduced: errors on a target page, or errors naming a Master / Layout that a target page uses. Fix them on the target page only, inside the declared units in `local` mode. Report errors that existed before this revision to the user; never edit another page here.
-- `visual_review.py` renders the page to `<project_path>/.preview/`; read the PNG and fix visible defects only. Skip it silently when playwright or the preview server is unavailable.
+- `visual_review.py` renders the page to `<project_path>/.preview/`; read the PNG and fix visible defects only. When no browser or preview server is available, tell the user the page was not rendered.
 
 ---
 
@@ -120,7 +122,7 @@ python3 ${SKILL_DIR}/scripts/verify_deck.py <project_path>
 
 **Speaker notes**: when `notes/total.md` exists and the edit changes what the page says, update only that page's section, then split.
 
-**Hard rule — keep the previous export options**: when the newest deck in `exports/` carries a `_native_charts` or `_narrated` tag, pass the same option to `svg_to_pptx.py` again (`--native-objects` / `--recorded-narration audio`), so the revision does not drop native charts or narration.
+**Hard rule — keep the previous export options**: when the newest deck in `exports/` carries a `_narrated` tag, or a `_native_charts` tag without a plain file of the same version, pass the same option to `svg_to_pptx.py` again (`--recorded-narration audio` / `--native-objects`). A plain export rewrites its `_native_charts` companion by itself.
 
 **Export or verification failure**: when `svg_to_pptx.py` or `verify_deck.py` fails, do not patch pages ad hoc — the revision is already closed. Start a new revision for the fix (Step 2) and repeat Steps 3–6.
 

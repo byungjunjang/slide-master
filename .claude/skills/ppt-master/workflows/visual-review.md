@@ -12,7 +12,7 @@ description: Per-page rubric-based visual self-review via parallel subagents. Ru
 
 ## Positioning
 
-The main pipeline now runs a **default lightweight geometry loop** of its own: `svg_quality_checker.py` statically detects text overflow / cross-group collision (errors) and unnecessary or over-width wraps (warnings), and SKILL.md Step 6 follows it with a selective pixel check (flagged + hero/scrim pages only, main-agent Read, silently skipped without playwright). That default loop owns arithmetic-detectable geometry defects only.
+The main pipeline now runs a **default lightweight geometry loop** of its own: `svg_quality_checker.py` statically detects text overflow / cross-group collision (errors) and unnecessary or over-width wraps (warnings), and SKILL.md Step 6 follows it with a selective pixel check (flagged + hero/scrim pages only, main-agent Read, reported to the user when no browser can render). That default loop owns arithmetic-detectable geometry defects only.
 
 This workflow remains the **optional full visual re-pass**, opt-in only: per-page rubric coverage (rhythm, alignment, centroid, readability, emphasis) via parallel subagents over every rendered page. The main pipeline does not invoke it; trigger only when the user explicitly asks for a visual re-pass on the generated SVGs before export.
 
@@ -39,9 +39,9 @@ For decks containing data charts, run [`verify-charts`](./verify-charts.md) firs
 ## Prerequisites
 
 ```bash
-# 1. playwright + chromium installed (the PNG renderer)
+# 1. playwright (the PNG renderer); it uses installed Chrome or Edge when its own Chromium is missing
 pip install playwright
-python3 -m playwright install chromium
+python3 -m playwright install chromium   # only when neither Chrome nor Edge is installed
 
 # 2. live-preview server running for this project (provides inlined SVG fetch)
 python3 .claude/skills/ppt-master/scripts/svg_editor/server.py <project_path> --no-browser
@@ -126,7 +126,6 @@ If `brand_review.json` is non-empty, that's a single decision applied across the
 After the table is clean, continue to post-processing per [`SKILL.md`](../SKILL.md) Step 7:
 
 ```bash
-python3 .claude/skills/ppt-master/scripts/total_md_split.py <project_path>  # only when notes were requested
 python3 .claude/skills/ppt-master/scripts/finalize_svg.py <project_path>  # only when svg_final/ is requested or already exists
 python3 .claude/skills/ppt-master/scripts/svg_to_pptx.py <project_path>
 ```

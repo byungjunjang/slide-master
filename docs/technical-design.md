@@ -32,14 +32,13 @@ User Input (PDF/DOCX/XLSX/PPTX/URL/Markdown/topic text)
 [Executor]
     ├── Live preview starts and stays available during generation
     ├── Visual construction: generate SVG pages sequentially → svg_output/
-    ├── [Quality Check] svg_quality_checker.py (mandatory — must pass with 0 errors)
-    └── Notes generation: complete speaker notes → notes/total.md
+    └── [Quality Check] svg_quality_checker.py (mandatory — must pass with 0 errors)
     ↓
 [Chart calibration (conditional)] → verify-charts workflow (required for decks containing data charts)
     ↓
 [Visual self-check (optional, opt-in)] → visual-review workflow (only when the user explicitly requests it)
     ↓
-[Post-processing] → [total_md_split.py when notes were requested] → [finalize_svg.py when SVG previews were requested] → svg_to_pptx.py
+[Post-processing] → [finalize_svg.py when SVG previews were requested] → svg_to_pptx.py
     ↓
 Output:
     svg_final/                                          ← On-demand; absent on a routine PPTX-only run
@@ -48,7 +47,7 @@ Output:
     # Every PPTX variant below is produced through the svg_output → native DrawingML route
     exports/
     ├── presentation_<timestamp>.pptx                ← Native shapes (DrawingML) — canonical output, edit & deliver from here
-    ├── presentation_<timestamp>_native_charts.pptx  ← Native chart/table objects instead of flattened shapes (opt-in via --native-objects)
+    ├── presentation_<timestamp>_native_charts.pptx  ← Same deck with native chart/table objects (written when pages carry markers)
     └── presentation_<timestamp>_narrated.pptx        ← Narrated version — embedded per-slide audio + auto-advance timings (via --recorded-narration audio)
 
     # Always written in default-flow mode (no -o)
@@ -415,7 +414,7 @@ The post-processing and export stages work with distinct artifacts. Each one ser
 | `svg_output/` | source of truth, manual editing, `update_spec.py`, `svg_quality_checker.py` | only directory whose contents are authored, not derived |
 | `svg_final/` | on-demand self-contained visual preview; IDE/browser inspection; manual insertion as an SVG picture | `.pptx` is not openable in IDEs; `svg_output/` won't render fully because of external icon / image refs. PowerPoint Convert to Shape is not supported |
 | `exports/<name>_<ts>.pptx` (native) | primary deliverable — editable in PowerPoint with DrawingML shapes | only artifact whose shapes the user can resize / recolor / restyle natively in PowerPoint |
-| `exports/<name>_<ts>_native_charts.pptx` (opt-in via `--native-objects`) | when `data-pptx-native` chart/table markers should ship as real editable PowerPoint objects instead of flattened shapes | data-backed chart/table objects the user can edit in PowerPoint; name marks it apart from the plain shape export |
+| `exports/<name>_<ts>_native_charts.pptx` (alone with `--native-objects`) | beside the main file when any page carries `data-pptx-native` chart/table markers | data-backed chart/table objects the user can edit in PowerPoint; name marks it apart from the plain shape export |
 | `exports/<name>_<ts>_narrated.pptx` (via `--recorded-narration audio`) | narrated deck for auto-play and PowerPoint video export | embedded per-slide audio plus auto-advance timings; name marks it apart from silent exports |
 | `backup/<ts>/svg_output/` (always written in default-flow mode) | re-export from frozen SVG sources without re-running the LLM, archival | the only persisted copy of the Executor's raw SVG source after the project has been edited downstream |
 

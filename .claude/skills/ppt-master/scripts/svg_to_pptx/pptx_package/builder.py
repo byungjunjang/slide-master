@@ -3202,7 +3202,7 @@ def _create_writable_work_dir(output_path: Path) -> Path:
 
 
 def _embed_fonts(extract_dir: Path) -> tuple[list[str], list[str]]:
-    """Embed the installed TrueType faces of the deck font as EOT parts.
+    """Embed the TrueType faces of the deck font (installed or bundled) as EOT parts.
 
     Returns (embedded faces, warnings). Best effort: a face that cannot be
     embedded is reported and skipped; the export never fails on it.
@@ -4006,7 +4006,7 @@ def create_pptx_with_native_svg(
             ignore this value.
         structured_baseline: Obsolete compatibility argument; must remain false.
         baseline_layout_specs: Obsolete compatibility argument; must remain None.
-        embed_fonts: Embed the installed TrueType faces of the deck font
+        embed_fonts: Embed the TrueType faces of the deck font
             (Pretendard) the slides use; a face without a TTF is skipped
             with a warning.
 

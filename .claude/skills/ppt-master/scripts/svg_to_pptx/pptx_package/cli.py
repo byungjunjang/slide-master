@@ -148,6 +148,15 @@ def _native_object_fallbacks(svg_files: list[Path]) -> list[tuple[str, str, str]
     return fallbacks
 
 
+def _has_native_objects(svg_files: list[Path]) -> bool:
+    """Return whether any page carries an active data-pptx-native chart or table."""
+    return any(
+        (elem.get('data-pptx-native') or '').strip()
+        for svg_path in svg_files
+        for elem in ET.parse(svg_path).getroot().iter()
+    )
+
+
 def _release_blocked_graphics(
     svg_files: list[Path],
 ) -> list[tuple[str, str, str]]:
@@ -326,9 +335,9 @@ Recorded narration:
                              'markers into editable PowerPoint objects. This editable-first '
                              'replacement may normalize styling or omit unmodeled marker-local '
                              'visuals. Default off: marked groups export through their SVG '
-                             'fallback children. When set, '
-                             'the default-flow export is named <project>_<ts>_native_charts.pptx '
-                             'to tell it apart from a plain shape export.')
+                             'fallback children, and the default flow also writes the editable '
+                             'version beside the main file as <project>_ver<N>_native_charts.pptx. '
+                             'When set, only that _native_charts file is written.')
     parser.add_argument(
         '--pptx-structure',
         choices=[
@@ -350,7 +359,7 @@ Recorded narration:
         ),
     )
     parser.add_argument('--no-embed-fonts', action='store_true',
-                        help='Do not embed the installed Pretendard TrueType faces '
+                        help='Do not embed the Pretendard TrueType faces '
                              'the deck uses (default: embed full fonts).')
     parser.add_argument('--no-image-optimize', action='store_true',
                         help='Disable native PPTX raster image optimization; embeds original image bytes.')
@@ -952,6 +961,29 @@ Recorded narration:
                     print(f"  [warn] svg_output backup skipped: {exc}")
         elif verbose:
             print(f"  [info] svg_output/ not found, backup skipped")
+
+    # The main file keeps the exact drawing. PowerPoint's own chart/table objects
+    # restyle it, so the editable version ships beside the main file, not instead.
+    if (
+        success
+        and backup_dir is not None
+        and not args.native_objects
+        and not narration_audio_dir_arg
+        and _has_native_objects(native_files)
+    ):
+        companion_path = native_path.with_name(f"{native_path.stem}_native_charts.pptx")
+        try:
+            companion_ok = create_pptx_with_native_svg(
+                output_path=companion_path,
+                use_native_shapes=True,
+                svg_files=native_files,
+                **{**shared_kwargs, 'native_objects': True, 'verbose': False},
+            )
+        except (TemplateStructureError, ValueError) as exc:
+            print(f"Warning: editable-chart version skipped: {exc}", file=sys.stderr)
+            companion_ok = False
+        if companion_ok:
+            print(f"Editable charts/tables: {companion_path}")
 
     return 0 if success else 1
 

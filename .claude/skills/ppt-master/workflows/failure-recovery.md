@@ -32,10 +32,8 @@ Central recovery rules for common PPT Master failures. Route-specific workflow f
 | `svg_quality_checker.py` error | Yes | Fix the affected SVG, then rerun checker | No unless required asset is missing | Step 6 Visual Construction |
 | `svg_quality_checker.py` warning | No | Fix when straightforward; otherwise acknowledge residual risk (text-geometry warnings: disposition each — fix or stated intent) | No | Step 6 warning handling |
 | Suspected post-export visual defect (lightweight contact sheet / user review) | No | Report the suspect page/finding and recommend `verify-pptx-export`; do not auto-run its deep scan or repair loop | Explicit approval enters `verify-pptx-export`; confirmed defects are then fixed in the owning source | `verify-pptx-export` after approval |
-| Selective pixel check unavailable (playwright or preview server missing) | No | Skip silently — the static geometry gate already ran | No | Step 6 gate |
-| Missing `notes/total.md` (only when notes were requested in `design_spec.md §X`; absence is normal on the default no-notes path) | Yes | Generate speaker notes before Step 7 | No | Step 6 Logic Construction |
+| Page render / selective pixel check unavailable (no usable browser or preview server) | No | Tell the user in one line that pages were not looked at, then continue — the static geometry gate already ran | No | Step 6 gate |
 | Step 7 image readiness missing manual files | Yes | None for user-drop assets; list each missing image's filename, purpose, and recommended size | Yes — user places chosen images at `images/<filename>` | Step 7 image readiness gate |
-| `total_md_split.py` failure | Yes | Fix notes format/path, rerun only Step 7.1 | Usually no | Step 7.1 |
 | `finalize_svg.py` failure | Yes | Fix SVG/assets, rerun Step 7.2 | Only if source asset is missing | Step 7.2 |
 | `svg_to_pptx.py` failure | Yes | Fix conversion issue, rerun Step 7.3 | Only if required artifact is missing | Step 7.3 |
 | Export succeeds but user wants direct browser edits re-exported | No | Rerun Step 7.2 and Step 7.3 after applied edits | No | Post-export live-preview handling |
@@ -65,9 +63,7 @@ Central recovery rules for common PPT Master failures. Route-specific workflow f
 | `design_spec.md` and `spec_lock.md` complete, split mode selected | [`resume-execute`](./resume-execute.md) |
 | Images acquired but SVGs not started | `SKILL.md` Step 6 |
 | Background acquisition launched, spec complete, statuses unread | `SKILL.md` Step 5 collection point |
-| SVGs complete and checker passed, requested notes missing | Step 6 Logic Construction |
-| SVGs complete (and notes complete when requested) | Step 7.1 (skip when no notes) |
-| Step 7.1 complete, export not complete | Step 7.2 |
+| SVGs complete, export not complete | Step 7.2 |
 | Step 7.2 complete, PPTX not complete | Step 7.3 |
 | Browser annotations saved after export | [`live-preview`](./live-preview.md) Step 2 |
 | Visual defect suspected after export | Report it and recommend `verify-pptx-export`; after explicit approval, verify and fix the owning source, then re-export |

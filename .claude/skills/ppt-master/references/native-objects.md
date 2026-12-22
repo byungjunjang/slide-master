@@ -163,7 +163,7 @@ Native PowerPoint tables and Excel-backed charts activate at export time only. T
 
 **Authoring — markers are standard on supported data charts and text-grid tables**: Executor writes the marker at draw time on every data chart whose type falls in the supported set and on every pure text-grid data table ([executor-base.md §3.2](executor-base.md)), so any deck can later form native objects without regeneration. Canonical rectangular merged text cells may use the narrow `row_span` / `col_span` contract below; graphical cells stay unmarked on the SVG fallback route. The marker group supplies both: visible SVG fallback children for browser/live-preview rendering, and JSON metadata for `svg_to_pptx` native export.
 
-**Hard rule — activation is the opt-in, dormant unless exported with `--native-objects`**: A marker only declares that a group is eligible for native export. Normal `svg_to_pptx.py` runs keep the fallback SVG children. Pass `--native-objects` only when editability in PowerPoint matters more than cross-renderer layout fidelity: it emits the PowerPoint object and skips the fallback children to avoid duplicates. Native styling preserves the core palette, text, axis, grid, and background colors where possible, but it is still a PowerPoint chart/table object rather than a pixel-identical SVG drawing.
+**Hard rule — activation is the opt-in, dormant unless exported with `--native-objects`**: A marker only declares that a group is eligible for native export. The main `svg_to_pptx.py` file keeps the fallback SVG children, and the same run writes the editable version beside it as `_native_charts.pptx`. Pass `--native-objects` only when the editable version alone is wanted: it emits the PowerPoint object and skips the fallback children to avoid duplicates. Native styling preserves the core palette, text, axis, grid, and background colors where possible, but it is still a PowerPoint chart/table object rather than a pixel-identical SVG drawing.
 
 The native route is deliberately editable-first and may be lossy: marker-local labels, callouts, KPIs, guide lines, custom split/bin semantics, or styling that is absent from the payload may disappear or normalize. Export warns about this route-level risk and any narrower issue it can detect. Loss of visual parity is not grounds to remove an active marker that the emitter can otherwise convert; use the default SVG-fallback export when exact authored artwork matters more than editability.
 
@@ -238,6 +238,39 @@ same visible group.
 </g>
 ```
 
+**Drawing a table from its metadata — `table_svg.py` (Mandatory for authored text-grid tables)**: write the table once, as the group's JSON; never hand-draw its cells. After saving the page, run
+
+```bash
+python3 ${SKILL_DIR}/scripts/table_svg.py <project_path>/svg_output/<page>.svg
+```
+
+It draws every table group on the page in place (cells, wrapping, fills, rules, highlight bar), completes the JSON, and leaves the rest of the page untouched. The drawing and the PowerPoint table then agree. Compact authoring form — plain strings for ordinary cells, objects only for exceptions:
+
+```xml
+<g id="cycle-table" data-pptx-native="table">
+<metadata data-pptx-native="table">{"name":"p07-cycle","x":44,"y":146,"width":1192,"height":474,
+"column_widths":[150,410,130],"column_align":["l","l","r"],"highlight_rows":[1],
+"style":{"header_fill":"primary","band_row":true},
+"columns":["시기","사이클","정점 QoQ"],
+"rows":[["2016–2018","빅테크 데이터센터","21.8"],["2025–2028E",{"paragraphs":[{"runs":[{"text":"AI "},{"text":"슈퍼사이클","bold":true,"color":"accent"}]}]},"90.7"]]}</metadata>
+</g>
+```
+
+| Key | Rule |
+|---|---|
+| `x` `y` `width` `column_widths` | Required. `column_widths` are relative weights; give long-text columns the room |
+| `height` | The space the page gives the table; rows share it. Omit it and the rows take their natural height |
+| `column_align` | One `l` / `ctr` / `r` per column, header included; numbers use `r` |
+| `highlight_rows` | Zero-based indexes into `rows` for the row that carries the message: tint, strong text, accent bar |
+| `style` | Optional. Without `header_fill` the header is plain text over a rule; with it, a filled bar. `band_row` alternates tints, by group when the first column has `row_span`. Everything left out comes from `spec_lock.md` |
+| Colors | HEX or a `spec_lock.md colors` name (`primary`, `accent`, …) |
+
+**On failure**: it changes nothing and names the cell, column, or height to fix. Text shrinks along the locked ramp down to `annotation` before it fails; cut copy rather than lowering `font_size` below that.
+
+**Edit**: change the JSON and run it again. A group that already holds a hand-drawn table is left alone.
+
+**Exception — hand-draw**: cells with icons, rating dots, or in-cell bars. Those tables carry no table marker (executor-base.md §3.2).
+
 **Table schema**: Native tables are rectangular DrawingML grids. Use `columns`
 for the optional header row and `rows` for body rows; shorter rows are padded
 with blank cells unless `strict_grid: true` is set. Tables may contain at most
@@ -282,7 +315,7 @@ summary line, value, and cell-level style that must survive
 `--native-objects` must be present in `columns` / `rows`. SVG fallback text is
 discarded during native export. `svg_quality_checker.py` warns when visible
 fallback `<text>` inside a native table marker does not appear in metadata.
-For numeric or currency columns, use cell objects with `align: "r"`; SVG
+For numeric or currency columns, use `column_align` (or a cell `align: "r"`); SVG
 `text-anchor="end"` does not carry into the native table.
 
 **Merged table cells — canonical rectangular contract only**: Put positive JSON
@@ -338,7 +371,7 @@ area plots below columns and lines while preserving the original series indices.
 Line and area series may set `line_width` / `lineWidth` in SVG px units to
 match fallback `stroke-width`.
 
-**Narrow classic-axis schema**: `axes` is a closed object with the roles
+**Narrow classic-axis schema**: bar, pie, doughnut and of-pie charts reject `axes`; a horizontal bar chart lists its first category at the bottom, so write `categories` in reverse to match the slide. For the other classic charts `axes` is a closed object with the roles
 `category`, `value`, `secondary_category`, and `secondary_value`. Each role may
 set only `kind` (`text`, `date`, or `value`, as appropriate), `position`,
 `visible`, `label_position` (`next_to`, `none`, `low`, or `high`),
@@ -503,3 +536,48 @@ Native legends are opt-in through `show_legend: true`; `legend_position`
 defaults to `bottom` and accepts `top`, `left`, or `right`.
 
 **Forbidden — native marker transforms**: Do not rotate, skew, or matrix-transform native table/chart marker groups. Translate / scale is accepted; complex transforms fail export because PowerPoint native table/chart frames do not preserve arbitrary SVG transforms.
+
+---
+
+## 4. Imported Table / Chart Marker Status at Export
+
+Imported objects that carry
+`data-pptx-native-status` are fallback-only; the quality checker and
+`--native-objects` export surface their reason as warnings rather than silently
+claiming editability. An imported chart with no baked preview is a different
+case: `data-pptx-visual-status="placeholder"` plus
+`data-pptx-route-status="reconstruction-only"` records a diagnostic route.
+Default export keeps that placeholder with a warning; when the same group has
+a valid active `data-pptx-native="chart"` payload, `--native-objects` may still
+reconstruct the editable chart. Invalid or contradictory status declarations
+remain export errors. For supported parsed classic families, the importer
+instead emits a deterministic visible fallback with
+`data-pptx-visual-status="normalized"`; this is readable reconstruction, not
+a claim of Office pixel parity. Active imported table/chart markers also carry
+`data-pptx-fallback-sha256`. If their fallback, reachable SVG fragment
+definition, local reference target, or marker transform changes later, default
+export keeps that SVG, the mandatory quality checker warns, and
+`--native-objects` fails rather than discard the edit. Legacy markers
+without a baseline remain native-compatible and only warn that stale detection
+is unavailable.
+
+Imported table markers may also cover the verified narrow P2 subset:
+exact physical row/grid topology, canonical rectangular merges with blank
+covered cells, safe per-side borders, plain multi-paragraph cells, and closed
+run-level rich text. A rich paragraph contains non-empty `runs`; each run
+requires `text` and may use only
+`bold` / `italic` / `underline` / `strike` / `color` / `font_size` /
+`font_family` / `lang` / `alt_lang`. Presentation-only source run XML
+normalizes, while relationship-bearing text, extensions, line breaks, fields,
+tabs, bullets, broken text topology, noncanonical merges, and unsafe direct
+formatting remain fallback-only. Imported classic charts
+additionally cover verified column/line/area combos, canonical OHLC stock,
+area date-axis cases, verified scatter/bubble axes, radar, safe `of_pie`
+`serLines`, and the closed axis/title/legend plus bar-gap/overlap normalization
+cases. The importer also accepts the seven closed ChartEx data models:
+treemap, sunburst, histogram, pareto, box-whisker, waterfall, and funnel.
+ChartEx data topology is retained for native read-back, but style, axis,
+labels, and binning details may normalize. These additions do not create a
+full `AxisSpec`, arbitrary ChartEx import, arbitrary rich OOXML, or new
+normalized-renderer coverage; unmodeled semantics continue to fail closed
+without reducing existing active-marker SVG-to-native conversion.

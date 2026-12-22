@@ -1105,6 +1105,8 @@ class SVGQualityChecker:
 
                 # 8. Check object-level animation anchor quality.
                 self._check_animation_group_ids(root, result)
+                if not self.template_mode:
+                    self._check_page_title_group(root, result)
 
                 # 8b. Check <pattern> elements declare a PPTX preset.
                 self._check_pattern_fills(root, result)
@@ -2091,6 +2093,22 @@ class SVGQualityChecker:
                     "object-level animation config cannot reference it"
                 )
 
+    def _check_page_title_group(self, root: ET.Element, result: Dict):
+        """Warn when a flat page has no title PowerPoint can list in outline view."""
+        if any(
+            elem.get('data-pptx-master') or elem.get('data-pptx-placeholder')
+            for elem in root.iter()
+        ):
+            return
+        title = next((child for child in root if child.get('id') == 'page-title'), None)
+        texts = 0 if title is None else sum(1 for _ in title.iter(f'{{{SVG_NS}}}text'))
+        if texts != 1:
+            result['warnings'].append(
+                'No slide title: put the page title alone in a top-level '
+                '<g id="page-title"> with exactly one <text> '
+                f'(found {texts} <text>)'
+            )
+
     # OOXML ST_PresetPatternVal enum — anything outside this set produces a
     # PPTX schema violation ("PowerPoint found a problem with the content").
     _OOXML_PATTERN_PRESETS = frozenset({
@@ -2228,6 +2246,15 @@ class SVGQualityChecker:
 
         for marker in markers:
             marker_id = marker.get('id') or '<unnamed>'
+            if (
+                marker.get('data-pptx-native') == 'table'
+                and marker.get('data-pptx-native-source') != 'pptx'
+                and not any(child.tag.rsplit('}', 1)[-1] == 'text' for child in marker.iter())
+            ):
+                result['errors'].append(
+                    f"Native table {marker_id} has data but no drawing, so the slide shows "
+                    "nothing there; run scripts/table_svg.py on this page"
+                )
             ancestors = []
             parent = parent_map.get(marker)
             while parent is not None and parent is not root:

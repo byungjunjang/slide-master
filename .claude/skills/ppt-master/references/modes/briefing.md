@@ -28,11 +28,7 @@ Neutral information delivery. Lay the facts out plainly and completely, organize
 
 > Table / list / dashboard / status-card geometry lives in [`templates/charts/`](../../templates/charts/); this mode decides *that the page informs completely and neutrally*, not pixel positions.
 
-## 3. Speaker-notes register
-
-Even, factual, plain. State what the page shows without building tension or pressing a "so what". No rhetorical questions, no suspense — a clear read-out the listener can follow or skim. Numbers stated plainly. (Common framework: [`speaker-notes.md`](../speaker-notes.md).)
-
-## 4. Page skeleton example
+## 3. Page skeleton example
 
 ```
 Title: "Q3 deliverables by workstream"        ← a topic label, not a claim

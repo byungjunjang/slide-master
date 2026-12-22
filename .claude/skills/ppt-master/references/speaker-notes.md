@@ -1,12 +1,12 @@
-> See [`executor-base.md`](./executor-base.md) for the common Executor guidelines. This file owns the opt-in speaker-notes framework and loads only when notes are requested.
+> See [`executor-base.md`](./executor-base.md) for the common Executor guidelines. This file owns speaker notes. The deck pipeline never writes them and never loads this file.
 
 # Speaker Notes Generation Framework
 
-**Trigger**: `design_spec.md §X` records a speaker-notes request, or the user asks for notes / narration later (e.g. via [`generate-audio`](../workflows/generate-audio.md)). Default `None requested` → skip this entire section.
+**Trigger**: the user explicitly asks for speaker notes or narration of a generated deck (e.g. via [`generate-audio`](../workflows/generate-audio.md)). Never offer it.
 
 ## 1. Generate Complete Speaker Notes Document
 
-After all SVG pages are finalized, enter Logic Construction Phase and write the full notes to `notes/total.md`. Batch-writing (not per-page) lets transitions plan coherently.
+After all SVG pages are finalized, write the full notes to `notes/total.md`. Batch-writing (not per-page) lets transitions plan coherently.
 
 **Pure spoken narration**: notes are read aloud verbatim by `notes_to_audio.py` (TTS). Write only what should be spoken. No visible markers, no labeled meta-lines, no enumerated key-point lists, no duration annotations — anything you write outside the heading will be vocalized.
 
@@ -38,6 +38,16 @@ Having framed the industry backdrop, let's look at the actual market landscape. 
 - Leaving any bracketed stage marker (`[过渡]` / `[Transition]` / `[Pause]` / `[Data]` / `[Scan Room]` / `[Interactive]` / `[Benchmark]` etc.) in the text — they will be read aloud literally.
 - Adding `要点：① …` / `Key points: (1) …` / `时长：2分钟` / `Duration: 2 minutes` / `Flex: …` lines — TTS will speak "要点 一 …".
 - Mixing languages within one deck's notes.
+
+**Register by locked mode**:
+
+| Mode | Register |
+|---|---|
+| `pyramid` | Conclusion-driven: the first sentence of each page's notes is the takeaway, then 2-3 supporting facts in flowing prose. Composed, authoritative. Every number paired with its comparison in the same sentence ("23% — nearly double the industry's 12%"). Spell percentages as words where the spoken form reads more naturally. |
+| `narrative` | Conversational narration — like talking with the audience, not reading a report. Scenario-conflict-resolution per page. Metaphors make the abstract tangible ("like adding a turbocharger"). Plain rhetorical questions create suspense; bridge each page from the prior one. Conversational data ("nearly a third", "more than doubled"). |
+| `instructional` | Patient, explanatory. Define before using; analogy then principle. Anticipate the learner's question and answer it. Steady pace; signpost transitions ("now that we have X, we can ask Y"). Conversational data. |
+| `showcase` | Energetic, evocative — sets mood and builds anticipation. Short, punchy sentences. Lets the visual do the work and narrates the feeling around it. |
+| `briefing` | Even, factual, plain. State what the page shows without building tension or pressing a "so what". No rhetorical questions, no suspense — a clear read-out the listener can follow or skim. Numbers stated plainly. |
 
 ## 2. Split Into Per-Page Note Files
 

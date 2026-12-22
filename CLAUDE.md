@@ -41,7 +41,7 @@ re-architectable source. Do not load either full owner before that answer.
 ## Font Policy (install-local, standing preference)
 
 - Every SVG-authored deck uses **Pretendard** as the fixed font family — do not propose or pick other families unless the user explicitly asks in the current conversation. Hierarchy comes from weight/size, not family switching. Direct-PPTX routes preserve source fonts unless their selected owner says otherwise. Full contract: [`strategist.md §g` install-local font lock](.claude/skills/ppt-master/references/strategist.md).
-- Font files: [`.claude/skills/ppt-master/assets/fonts/Pretendard/`](.claude/skills/ppt-master/assets/fonts/Pretendard/) (SIL OFL). Export embeds the installed faces (`--no-embed-fonts` skips), but machines that edit or present the deck still need Pretendard installed.
+- Font files: [`.claude/skills/ppt-master/assets/fonts/Pretendard/`](.claude/skills/ppt-master/assets/fonts/Pretendard/) (SIL OFL). Export embeds the TTF faces bundled in its `ttf/` folder (`--no-embed-fonts` skips), but machines that edit or present the deck still need Pretendard installed.
 
 ## Required Conventions
 

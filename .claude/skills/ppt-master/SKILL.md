@@ -45,13 +45,13 @@ enhancement do not load or inherit this file.
 >
 > 1. **Serial execution** — Run steps in order; the output of each step is the input for the next. Non-BLOCKING adjacent steps may proceed continuously once prerequisites are met, without waiting for the user to say "continue"
 > 2. **BLOCKING = stop** — At a step marked ⛔ BLOCKING, stop and wait for an explicit user response before proceeding; do not make decisions on the user's behalf there
-> 3. **No cross-phase bundling** — Do not bundle work across phases. (Note: the Strategist confirmation stage in Step 4 is ⛔ BLOCKING — present recommendations and wait for explicit user confirmation before proceeding. Once the user confirms, all subsequent non-BLOCKING steps — design spec output, SVG generation, speaker notes, and post-processing — may proceed automatically without further user confirmation)
+> 3. **No cross-phase bundling** — Do not bundle work across phases. (Note: the Strategist confirmation stage in Step 4 is ⛔ BLOCKING — present recommendations and wait for explicit user confirmation before proceeding. Once the user confirms, all subsequent non-BLOCKING steps — design spec output, SVG generation, and post-processing — may proceed automatically without further user confirmation)
 > 4. **Gate before entry** — Each Step lists its prerequisites (🚧 GATE) at the top; verify them before starting that Step
 > 5. **No speculative execution** — Do not pre-prepare content for later Steps (e.g., writing SVG code during the Strategist phase)
 > 6. **No sub-agent SVG generation** — Executor Step 6 SVG generation is context-dependent, so the current main agent completes it end-to-end; do not delegate page SVG generation to sub-agents. One exception: the Step 6 parallel path hands pages to `fork` sub-agents, which inherit the full context
 > 7. **Sequential page generation** — In Executor Step 6, after the global design context is confirmed, generate SVG pages sequentially page by page in one continuous pass, not in grouped batches (for example, 5 pages at a time). One exception: the Step 6 parallel path (two anchor pages in sequence, then one page per fork)
 > 8. **spec_lock milestone re-read** — Executor runs `read_file <project_path>/spec_lock.md` before the first page of each 4-page block (P01, P05, P09, …) and immediately after any context compaction. All colors / fonts / icons / images come from this file — no values from memory or invented on the fly; between re-reads the in-context copy from the last read is the working reference. Executor also reads `pptx_structure.mode`, the current page's `page_rhythm` (`anchor` / `dense` / `breathing`), and `page_charts`. Only a deck/layout template route (`mode: structured`) looks up `page_layouts` (the input template SVG), `pptx_masters`, `pptx_layouts`, and `template_adherence`; free-design and brand-only routes use `mode: flat` and omit those sections. This rule exists to resist context-compression drift on long decks and to break the uniform "every page is a card grid" default
-> 9. **Hand-written SVG, not script-generated** — Write each page SVG by hand in the main agent, one page at a time (see rules 6 and 7). Do not write or run a Python / Node / shell script that produces the SVG files in batch — looping over pages, templating from data, or emitting them via a generator — cross-page visual consistency depends on per-page authoring with full upstream context, which a generator script cannot reproduce. **Narrow exception**: `preset_shape_svg.py` may print one deterministic stock-shape fragment to stdout after the main agent has selected its semantic role, frame, and paint. It cannot write `svg_output/`, choose layout, batch shapes, or generate a page; the main agent reads the fragment and inserts it through the normal hand-authored page edit
+> 9. **Hand-written SVG, not script-generated** — Write each page SVG by hand in the main agent, one page at a time (see rules 6 and 7). Do not write or run a Python / Node / shell script that produces the SVG files in batch — looping over pages, templating from data, or emitting them via a generator — cross-page visual consistency depends on per-page authoring with full upstream context, which a generator script cannot reproduce. **Narrow exception**: `preset_shape_svg.py` may print one deterministic stock-shape fragment to stdout after the main agent has selected its semantic role, frame, and paint. It cannot write `svg_output/`, choose layout, batch shapes, or generate a page; the main agent reads the fragment and inserts it through the normal hand-authored page edit. `table_svg.py` may draw the inside of a `data-pptx-native="table"` group from the JSON the author wrote there; it cannot touch anything else on the page
 > 10. **Follow deterministic routing rules** — Do not add blocking routing questions when this skill defines a route. If the user request violates a route precondition, state the required prerequisite and stop that route instead of asking the user to choose around the rule. Ordinary finite options, stylistic preferences, and recoverable details are surfaced with a recommended value plus alternatives at the next existing confirmation gate.
 
 > [!IMPORTANT]
@@ -108,11 +108,11 @@ enhancement do not load or inherit this file.
 | `${SKILL_DIR}/scripts/consistency_check.py` | Cross-page consistency — anchor-seed chrome / palette / type sizes, and `--terms` one spelling per term |
 | `${SKILL_DIR}/scripts/number_ledger.py` | Number ledger — `gaps` lists source gaps before the Step 4 confirmation; `check` matches svg_output numbers against design_spec §XI and the 계산/전망/가정/웹 tags |
 | `${SKILL_DIR}/scripts/deck_copy.py` | Deck message outline (title + lead per page) for the final review; guarded copy polish that rejects edits changing numbers, units or Latin names |
-| `${SKILL_DIR}/scripts/text_fit.py` | Pre-draw line-fit oracle — checker-identical width verdict + balanced-break suggestion before authoring text (free-design speed path; see `references/executor-cheatcard.md` §4) |
+| `${SKILL_DIR}/scripts/text_fit.py` | Pre-draw line-fit oracle — checker-identical width verdict + balanced-break suggestion before authoring text (see `references/executor-cheatcard.md` §4) |
 | `${SKILL_DIR}/scripts/fin_model.py` | Roll-up investment model — assumptions JSON → P&L, EBIT bridge, valuation, MOIC/IRR, stress scenarios as JSON + a formula xlsx (investment / valuation / budget decks) |
 | `${SKILL_DIR}/scripts/validate_spec.py` | Planning artifact gate — `design_spec.md` §IX/§VII + `spec_lock.md` coherence, run right after the Step 4 spec output |
 | `${SKILL_DIR}/scripts/preset_shape_svg.py` | Print one registry-backed native PowerPoint preset fragment to stdout for hand-authored SVG insertion |
-| `${SKILL_DIR}/scripts/total_md_split.py` | Speaker notes splitting |
+| `${SKILL_DIR}/scripts/table_svg.py` | Draw a page's native-table groups in place from the JSON the author wrote; required for every text-grid table |
 | `${SKILL_DIR}/scripts/finalize_svg.py` | SVG post-processing (unified entry; on-demand — Step 7.2 is deferred by default) |
 | `${SKILL_DIR}/scripts/svg_to_pptx.py` | Export to PPTX |
 | `${SKILL_DIR}/scripts/verify_deck.py` | Final deck verification gate — stage parity/freshness, native PPTX integrity, plan + SVG re-check, optional OfficeCLI OpenXML validation + contact-sheet render (run after Step 7) |
@@ -288,7 +288,7 @@ Do **not** reinterpret this boundary as 1:1 redesign or free SVG generation. Use
 
 | User input contains | Step 3 action |
 |---|---|
-| One or more explicit template workspace paths (each resolves to `templates/design_spec.md`, or to a compatible legacy-flat root `design_spec.md`, with `kind: brand` / `kind: layout` / `kind: deck` in YAML frontmatter) | Normalize each source directory, read its `kind`, dispatch per the kind matrix below, fuse if multiple |
+| One or more explicit template workspace paths (each resolves to `templates/design_spec.md`, or to a compatible legacy-flat root `design_spec.md`, with `kind: brand` / `kind: layout` / `kind: deck` in YAML frontmatter) | Normalize each source directory, read its `kind`, dispatch per `workflows/apply-template.md`, fuse if multiple |
 | Current `create-template` workflow just completed project scope and validated its exact `<project>/` workspace | Consume that single workspace in place; it cannot join multi-path fusion |
 | Explicit template-seeking intent without a path ("use a template", "想用个模板", "템플릿 써줘"), or a bare name matching a **deck** id in `decks_index.json` ("apple 템플릿으로") | Ask the single narrow disambiguation question below, then either consume the confirmed deck path as a normal explicit-path trigger or take free design |
 | Anything else — bare layout/brand names ("用 academic_defense", "anthropic"), style descriptions ("麦肯锡风格"), or silence | Skip Step 3, free design (the Step 4 template card still offers the deck library) |
@@ -296,8 +296,6 @@ Do **not** reinterpret this boundary as 1:1 redesign or free SVG generation. Use
 There is no fuzzy resolution into an install. A deck-id mention or explicit template intent triggers only the single disambiguation question below — never a direct install; every other name flows to free design. The path that enters the install is always one the user confirmed.
 
 **Narrow disambiguation (single question, only on the trigger above).** List the matched deck(s) — or, for pure intent with no name, up to 3 decks most relevant to the content — each with its workspace path (`templates/decks/<id>/`) and one-line summary from `decks_index.json`, plus a "free design" option. In Claude Code surface this with the AskUserQuestion tool; other hosts ask the same single question in chat. A deck answer confirms that explicit path (normal Step 3 install); free design skips Step 3 — the Step 4 template card still allows re-picking. Ask at most once per run, and never when the trigger did not fire.
-
-**Structured-template preflight (before copy)**: For every deck/layout workspace, inspect all SVG roots and slots under its normalized template source. Every page must declare root Master/Layout key and picker names; Master/Layout visuals must be direct atoms rather than `<g>`; every slot must be a top-level `<g>` with positive bounds and exactly one compatible carrier, or an explicit composite `object` proxy. A zero-slot Layout is valid. If the SVG package uses a legacy semantic contract, run [`restore-pptx-structure`](workflows/restore-pptx-structure.md) first and return to Step 3 with the migrated workspace. A legacy flat directory shape alone is read compatibility and does not trigger restoration.
 
 > Style descriptions ("麦肯锡风格" / "Keynote 风" / "极简风" / etc.) never trigger Step 3. They flow into the Strategist confirmation stage as a style brief (color / typography / tone in fields e–g).
 
@@ -307,115 +305,9 @@ There is no fuzzy resolution into an install. A deck-id mention or explicit temp
 
 > To create a new layout or deck, read [`workflows/create-template.md`](workflows/create-template.md). To create a new brand, read [`workflows/create-brand.md`](workflows/create-brand.md).
 
-#### Three template kinds
+**Template install — read [`workflows/apply-template.md`](workflows/apply-template.md) first**: when a path above triggers this Step, or a confirmed Step 4 `result.json` carries `template: "<deck_id>"`, follow that file (preflight, kind dispatch, atomic install, fusion of several paths, deferred install). Free-design decks never read it.
 
-The architecture has three independent reference bundles. Full schema in [`docs/templates-architecture.md`](../../../docs/templates-architecture.md). Summary:
-
-| Kind | Physical dir | Contains | Frontmatter |
-|---|---|---|---|
-| **brand** | `templates/brands/<id>/templates/` inside a complete workspace | identity-only segment: color / typography / logo / voice / icon style | `kind: brand` |
-| **layout** | `templates/layouts/<id>/templates/` inside a complete workspace | structure-only segment: canvas / page structure / page types / SVG roster | `kind: layout` |
-| **deck** | `templates/decks/<id>/templates/` inside a complete workspace | full identity + structure reference with the middle (template overview) segment | `kind: deck` |
-
-**Segment ownership** (governs fusion override priority):
-
-| Segment | Sections | Owner kind on fusion |
-|---|---|---|
-| Identity | Color Scheme / Typography / Logo / Voice & Tone / Icon Style | brand |
-| Structure | Canvas / Page Structure / Page Types / SVG Roster | layout |
-| Middle | Template Overview (use cases / design intent) | deck (no other kind writes this) |
-
-#### Single-path dispatch
-
-| User path's `kind` | Step 3 action |
-|---|---|
-| `kind: brand` | Install `templates/` plus any existing `images/` and `icons/` into the matching project roots; ignore `exports/`. Strategist locks identity; structure stays free. |
-| `kind: layout` | Install `templates/` plus any existing `images/` and `icons/` into the matching project roots; ignore `exports/`. Strategist locks structure; identity is decided in confirmation fields e–g. |
-| `kind: deck` | Install `templates/` plus any existing `images/` and `icons/` into the matching project roots; ignore `exports/`. Strategist locks all segments; confirmation narrows to deck-content fields. |
-
-Normalize every explicit path before any write:
-
-| Input shape | Spec / SVG source | Asset source | Install rule |
-|---|---|---|---|
-| Current workspace: `<root>/templates/design_spec.md` | `<root>/templates/` | Any existing `<root>/images/`, `<root>/icons/` | Map the existing portable roots to the target project's matching roots; ignore `<root>/exports/` |
-| Compatible legacy-flat package: `<root>/design_spec.md` | `<root>/` | Package-local files | SVG/spec/non-bitmaps → project `templates/`; bitmaps → project `images/`; route declared icons to project `icons/` |
-
-**Atomic install preflight (mandatory)**: Resolve source and destination paths, enumerate the complete file mapping, and reject every destination collision before copying any file. Equality between a current project workspace root and the target project root means in-place consumption and no copy. For an external single path, a collision stops Step 3 rather than overwriting. For multi-path fusion, do not copy packages sequentially: resolve segment conflicts and asset-name conflicts first, construct one final mapping, then write it once. Never use recursive copy as an implicit conflict policy.
-
-Never infer that a flat directory has legacy Master/Layout semantics solely from packaging.
-
-The same current-workspace routing applies to all three kinds: source/spec in `templates/`, visual assets in `images/`, runtime icons in `icons/`, and on-demand review artifacts in `exports/`. Empty optional roots are omitted rather than retained with placeholder files, so a normal workspace has no `exports/` until a review file is explicitly generated. The spec's `kind` tells Strategist how to read the installed source. Template SVGs are not export-time overlays: visible output still lives completely in `svg_output/`. Their complete visuals and explicit Master/Layout/placeholder metadata are nevertheless the authoring prototypes selected by `page_layouts`.
-
-When `create-template` used project output scope, its workspace root is the target project itself and all core directories are already final. Resolve both roots before copying: equality means **in-place consumption**, so skip the installation. An in-place workspace cannot participate in multi-path fusion; use external workspaces for fusion. Never place the local source under a nested `templates/local_master/` directory because the confirmation and quality gates read the project `templates/` root.
-
-A project-scoped workspace has the same portable routing as a library workspace. It may be copied or promoted across roots as one unit (`templates/` plus any existing `images/` and `icons/`); `exports/` stays review-only. Do not pass only another project's `templates/` subdirectory because that would omit sibling assets.
-
-Legacy template packages may ship `native_structure.json` + `source_template.pptx`, omit root Master identity, use direct atomic placeholders, or carry old baseline/distillation metadata. Do not copy or consume those semantic contracts through Step 3. Run [`restore-pptx-structure`](workflows/restore-pptx-structure.md) on the package first, then return with the migrated workspace path. Old flat packaging remains readable when its SVG structure is already current.
-
-The Strategist confirmation stage decides whether the selected deck/layout template is used `strict` or `adaptive`. Those template projects use `pptx_structure.mode: structured`, map every page to one input SVG in `page_layouts`, and write complete `pptx_masters` / `pptx_layouts` output mappings before SVG generation. Brand-only projects remain on the free-design `mode: flat` route. Strict preserves the template's declared Master/Layout/slot contract. Adaptive keeps the template Master and may assign a new Layout key during authoring when the composition genuinely changes. Non-mirror paint and typography follow the project skin rules.
-
-#### Multi-path fusion
-
-When the user gives two or more paths of **different kinds**, Step 3 fuses them into a single `<project>/templates/design_spec.md`. **Default granularity is segment-level integer replacement** — entire identity / structure / middle segments are taken from the highest-priority source for that segment, no implicit field-level mixing.
-
-Override priority by segment:
-
-| Combination | Identity from | Structure from | Middle from |
-|---|---|---|---|
-| brand only | brand | (free design) | (none) |
-| layout only | (free design) | layout | (none) |
-| deck only | deck | deck | deck |
-| brand + layout | brand | layout | (none) |
-| brand + deck | brand (overrides deck) | deck | deck |
-| layout + deck | deck | layout (overrides deck) | deck |
-| brand + layout + deck | brand | layout | deck |
-
-Field-level micro-adjustment (e.g. "use anthropic brand but primary changed to #FF0000") is **not** part of Step 3 fusion — it flows into Strategist confirmation stage e–g as a normal user request.
-
-#### Same-kind multiple paths — conflict resolution
-
-When the user gives two paths of the **same kind** (e.g. `brands/anthropic` + `brands/google`), Step 3 surfaces a conflict prompt before fusing — like resolving a git merge conflict:
-
-```
-AI: 你给了两个 brand，检测到段级冲突：
-    - Color Scheme（Anthropic 橙红 vs Google 多色）
-    - Typography（Styrene/AnthropicSans vs GoogleSans/Roboto）
-    - Logo（Anthropic 标 vs Google 标）
-    - Voice & Tone（restrained vs friendly）
-    - Icon Style（stroke vs filled）
-
-    要 (a) 全部按 Anthropic / (b) 全部按 Google / (c) 逐段挑？
-```
-
-Rules:
-- Default: no implicit ordering — every cross-source segment difference is reported as a conflict
-- Only when the user picks `(c)` does AI walk through each segment one by one
-- Field-level conflicts are out of scope — segment-level only
-- Three or more same-kind paths are not supported — ask the user to converge to at most two
-
-#### Fused spec provenance
-
-When fusion happens (any multi-path case), the resulting `<project>/templates/design_spec.md` carries a provenance block immediately under its H1:
-
-```markdown
-> **Fused from:**
-> - deck: `templates/decks/招商银行/` （base）
-> - brand: `templates/brands/anthropic/` （identity override）
-> - layout: `templates/layouts/academic_defense/` （structure override）
-> - conflicts resolved: Color Scheme from anthropic（user picked a）
-```
-
-Single-path Step 3 does **not** add provenance (the source is self-evident from the copied files).
-
-The fused frontmatter `kind` describes the resulting bundle: `deck` when both identity and structure are present, `layout` when only structure is present, and `brand` when only identity is present. Keep this field accurate; the Strategist confirmation server uses it to show template adherence only for bundles that actually own page structure.
-
-#### Deferred install — template card
-
-When Step 3 took the free-design default, the Step 4 Confirm UI page still offers a decks-only template card (catalog synced live from `decks_index.json`; free design is the default). If the confirmed `result.json` carries `template: "<deck_id>"`, run this Step's install for `templates/decks/<deck_id>/` at that point — same kind matrix, same structured-template preflight, no bypass — in the same turn, before writing `design_spec.md` / `spec_lock.md` (the deck-declared skin then overrides the color / typography fields the user left at your original recommendation — Step 4 reconciliation). On preflight failure do NOT silently fall back to free design: report the error in chat and let the user re-pick (another deck or free design). `template: "free"` (or the field's absence) keeps the free-design path. When a template was already installed via an explicit path, the card renders locked (informational) and no deferred install happens.
-
-Run the deferred install with `python3 ${SKILL_DIR}/scripts/project_manager.py install-deck <project_path> <deck_id>`. It rejects destination collisions, runs the structured-template preflight (`svg_quality_checker.py <deck>/templates --template-mode`), then copies `templates/` plus any `images/` / `icons/` and lists every copied file. A non-zero exit means nothing was copied — report its output in chat as the preflight failure above.
-
-**✅ Checkpoint — Default path proceeds to Step 4 without user interaction. If the user supplied one or more explicit template paths, those have been copied, staged in place, or fused into `<project_path>/templates/` before advancing. A template-card selection installs later, at the Step 4 confirmation handoff (see Deferred install above).**
+**✅ Checkpoint — Default path proceeds to Step 4 without user interaction. If the user supplied one or more explicit template paths, those have been copied, staged in place, or fused into `<project_path>/templates/` before advancing. A template-card selection installs later, at the Step 4 confirmation handoff (see `workflows/apply-template.md` § Deferred install).**
 
 ---
 
@@ -469,7 +361,7 @@ Steps:
    ```
    **Auto-confirm (opt-in)**: only when the user asked to go ahead without reviewing the choices (e.g. "알아서 해줘", "확인 없이 진행", "auto-confirm"), add `--auto-confirm 60`: the page counts down 60 s and confirms the recommended values unless the user touches it first. If that wait still returns without a confirmed `result.json` (no browser, remote host), take your own recommendations as confirmed in chat without asking. Never add the flag on your own initiative.
    Page opens at the launch-log URL such as `http://127.0.0.1:5050` — the **same port as the Step 6 live preview** (they never run at once: this page shuts down at the end of Step 4). If 5050 is held, the launcher **auto-advances** (5051, …) — read the actual URL from the launch log and report it. **Launch or wait failure is non-fatal**: if it fails or times out (flask missing, port blocked, no GUI / remote / web host), do **NOT** troubleshoot — **on any non-zero exit, re-check `result.json` once** for a fresh `status: confirmed` before dropping to the chat fallback. Confirmed sizes are **already px** (the system is px-only — no pt anywhere, no conversion): write `result.json` `typography.body_size` / `sizes` into `design_spec.md` / `spec_lock.md` / SVG verbatim. `generation_mode: "split"` / `refine_spec: true` are explicit user choices.
-3. **Reconcile the confirmation before writing the spec (Mandatory — same turn).** Read `result.json`. **Deferred template install**: if the result carries `template: "<deck_id>"` and no template is installed yet, first run the Step 3 deferred install for that deck (same kind matrix + structured preflight — no bypass); on preflight failure report in chat and let the user re-pick instead of silently downgrading. Then apply the "Upstream override → re-derive untouched downstream" rule below: when the user changed an anchor (or picked a deck template), re-derive only the downstream fields the user did not themselves edit; every value the user set stays verbatim. Spot-illustration lean is **not** a confirmation field: it derives from the locked `visual_style`'s illustration propensity and is expressed only in `image_notes` rationale. Generated-image style palettes are **color behavior only**; final image colors follow the confirmed `color`.
+3. **Reconcile the confirmation before writing the spec (Mandatory — same turn).** Read `result.json`. **Deferred template install**: if the result carries `template: "<deck_id>"` and no template is installed yet, first run the deferred install for that deck ([`workflows/apply-template.md`](workflows/apply-template.md)) (same kind matrix + structured preflight — no bypass); on preflight failure report in chat and let the user re-pick instead of silently downgrading. Then apply the "Upstream override → re-derive untouched downstream" rule below: when the user changed an anchor (or picked a deck template), re-derive only the downstream fields the user did not themselves edit; every value the user set stays verbatim. Spot-illustration lean is **not** a confirmation field: it derives from the locked `visual_style`'s illustration propensity and is expressed only in `image_notes` rationale. Generated-image style palettes are **color behavior only**; final image colors follow the confirmed `color`.
 4. **Close the confirm page (Mandatory cleanup — every path).** Shut the server down before leaving Step 4 so it cannot keep holding port 5050 (which Step 6 live preview reuses):
    ```bash
    python3 ${SKILL_DIR}/scripts/confirm_ui/server.py <project_path> --shutdown
@@ -486,6 +378,7 @@ Steps:
 | `web` | `web` rows | None |
 | `provided` | **`user`** rows | None — never generate |
 | `placeholder` | `placeholder` rows | None |
+| `svg` | **`user`** rows | None — run [`illustration-svg`](workflows/illustration-svg.md) before the spec is written |
 | `none` | no image rows (§h option A) | None |
 | Legacy custom prose | Infer the intended rows from the prose | Run h.5 only if the prose includes AI |
 
@@ -669,26 +562,22 @@ Workflow:
 
 **Artifact ownership**: `svg_output/` is the author source, `svg_final/` is derived, and image facts come from the regenerated `analysis/image_analysis.csv`; see [`references/artifact-ownership.md`](references/artifact-ownership.md).
 
-> **⚡ Speed accelerators (free-design flat decks only — no template, no charts, no images).** For the `pptx_structure.mode: flat` route you MAY:
-> 1. read the one-screen [`references/executor-cheatcard.md`](references/executor-cheatcard.md) **in place of** re-reading `executor-base.md` + `shared-standards.md` end-to-end (still read the short mode + visual-style files);
-> 2. instantiate page skeletons from [`references/layout-archetypes.md`](references/layout-archetypes.md) instead of re-deriving geometry per pattern;
-> 3. pre-check each page's text with one `python3 ${SKILL_DIR}/scripts/text_fit.py --batch <page.json>` page object (width + vertical + collision; single-line form `"text" -s <fs> --x <x>` stays valid) before drawing, to skip the write→quality-warning/error→edit loop.
-> These are optional aids, not a new route: the `spec_lock` values, gates, grouping, and Step 7 export are unchanged. For structured/template, chart, image, mirror/beautify, or notes decks, read the full references below instead — the card omits their contracts.
-
-Read the execution references for this deck's locked `mode` + `visual_style` (from `spec_lock.md`):
+Read the execution references for this deck's route and its locked `mode` + `visual_style` (from `spec_lock.md`):
 ```
-Read references/executor-base.md                  # REQUIRED: common guidelines
-Read references/shared-standards.md               # REQUIRED: SVG/PPT technical constraints
+Read references/executor-cheatcard.md             # REQUIRED on `pptx_structure.mode: flat`: the drawing rules plus a table of sections to read on demand
 Read references/native-shape-authoring.md         # REQUIRED: stock-shape selection and fragment helper contract
 Read references/modes/<locked-mode>.md            # narrative skeleton (spec_lock.md `mode`)
 Read references/visual-styles/<locked-style>.md   # aesthetic (spec_lock.md `visual_style`)
-Read references/native-objects.md                 # CONDITIONAL: deck plans data-chart or text-grid table pages (spec_lock.md `page_charts` / design_spec.md §VII) — marker schemas for executor-base.md §3.2 transcription
-Read references/structured-templates.md           # CONDITIONAL: spec_lock.md `pptx_structure.mode: structured` or a mirror template — Master/Layout/placeholder authoring + mirror consumption
-Read references/speaker-notes.md                  # CONDITIONAL: design_spec.md §X records a speaker-notes request (default off)
-Read .claude/skills/diagram-design/SKILL.md       # CONDITIONAL: deck has structural/conceptual diagram pages (routing: executor-base.md)
+Read references/executor-base.md                  # ONLY structured / mirror / strict 1:1 beautify decks, in full
+Read references/shared-standards.md               # ONLY structured / mirror / strict 1:1 beautify decks, in full
+Read references/structured-templates.md           # ONLY `pptx_structure.mode: structured` or a mirror template — Master/Layout/placeholder authoring + mirror consumption
+Read references/native-objects.md §3              # ONLY decks with data-chart pages (spec_lock.md `page_charts` / design_spec.md §VII). Only `Visual: table` pages: read just the "Drawing a table from its metadata" block
+Read .claude/skills/diagram-design/SKILL.md       # ONLY decks with a §IX `Visual: diagram:<type>` page — plus references/type-<type>.md for each type used
 ```
 
-> Read executor-base + shared-standards + native-shape-authoring + the one locked mode file + the one locked visual-style file. For `mode: custom` or `visual_style: custom`, skip that preset file and follow `mode_behavior` / `visual_style_behavior` from `spec_lock.md` instead. Never glob `modes/` or `visual-styles/`. Load each CONDITIONAL file only when its trigger holds for this deck — never proactively "just in case"; a mid-deck trigger change (e.g. the user adds a chart page) loads the file once at that point.
+> For `mode: custom` or `visual_style: custom`, skip that preset file and follow `mode_behavior` / `visual_style_behavior` from `spec_lock.md` instead. Never glob `modes/` or `visual-styles/`. Load each `ONLY` file only when its trigger holds for this deck; a mid-deck trigger change (e.g. the user adds a chart page) loads it once at that point. Before fan-out on the parallel path, read every section the remaining pages need, so forks inherit it.
+
+> **Optional aid on flat decks**: [`references/layout-archetypes.md`](references/layout-archetypes.md) has fill-in page skeletons.
 
 **Design Parameter Confirmation (Mandatory)**: before the first SVG, output key design parameters from the spec (canvas dimensions, color scheme, font plan, body font size). See executor-base.md §2.
 
@@ -719,7 +608,7 @@ python3 ${SKILL_DIR}/scripts/svg_editor/server.py <project_path> --live --daemon
 **Parallel authoring (fork hosts — default for decks of 6+ pages)**: when your Agent tool offers `subagent_type: "fork"` and the deck has 6 or more pages, author with forks unless the user asked for one-by-one generation. On 12–17-page decks it cut page authoring by more than half; it uses about 1.2–1.7× the tokens of the sequential path, because every fork re-reads this whole context. A fork inherits this whole context — references, `design_spec.md`, `spec_lock.md`, the batch-read layout / chart SVGs, and the anchor pages you wrote — so rule 6's context reason does not apply to it. Never hand a page to any other sub-agent type. Hosts without `fork` use the sequential path above.
 1. **Anchors (you, sequential)**: write P01 and one representative content page (the first page that carries the deck's standard title / footer / source chrome). Run the P01 gate on both (`svg_quality_checker.py <project_path> --authoring`) and fix every error. Then record the anchor vocabulary: `python3 ${SKILL_DIR}/scripts/consistency_check.py <project_path> --emit-seed --anchors 01,<NN>`.
 2. **Fan-out**: start one fork per remaining page — all of them in one message, up to 16. A fork's time is its own page's thinking and writing, so more forks at once shortens the fan-out to about the slowest page. Past 16 pages, start the next page whenever a fork reports; if your host returns only after every fork in the message has finished, send the rest as the next wave. A page that places a §VIII image starts only after Step 5's collection is complete (deferred-image-pages rule). Use this fork prompt (fill the brackets; keep it this short):
-   > Fork for page P<NN> only. Write `svg_output/<NN>_<name>.svg` per `design_spec.md` §IX P<NN> and `spec_lock.md`, with the anchor pages' chrome, grid and type sizes. Follow every Step 6 rule you already hold (text_fit pre-check, native presets, chart markers, hand-authored SVG). Then run `python3 ${SKILL_DIR}/scripts/svg_quality_checker.py <project_path> --pages <NN>`, fix every error and disposition each text-geometry warning; then render the page once (`python3 ${SKILL_DIR}/scripts/visual_review.py <project_path> --pages <NN> --server-url <live-preview URL>`), Read the PNG and fix visible defects. Change no other project file — no spec, lock, notes or other page (scratch files such as text_fit JSON go outside the project); if the page needs a spec change, stop and report it. Reply with the file name, the checker summary and one line per disposition.
+   > Fork for page P<NN> only. Write `svg_output/<NN>_<name>.svg` per `design_spec.md` §IX P<NN> and `spec_lock.md`, with the anchor pages' chrome, grid and type sizes. Follow every Step 6 rule you already hold (text_fit pre-check, native presets, chart markers, tables as JSON drawn by table_svg.py, hand-authored SVG). Then run `python3 ${SKILL_DIR}/scripts/svg_quality_checker.py <project_path> --pages <NN>`, fix every error and disposition each text-geometry warning; then render the page once (`python3 ${SKILL_DIR}/scripts/visual_review.py <project_path> --pages <NN> --server-url <live-preview URL>`), Read the PNG and fix visible defects. Change no other project file — no spec, lock or other page (scratch files such as text_fit JSON go outside the project); if the page needs a spec change, stop and report it. Reply with the file name, the checker summary and one line per disposition.
 3. **Merge (you)**: when every page exists, run the Quality Check Gate below plus `python3 ${SKILL_DIR}/scripts/consistency_check.py <project_path>` (anchor seed: chrome / palette / type sizes) and fix every error. Finish yourself any page whose fork failed, stopped for a spec change, or left an error. On this path the anchor gate and each fork's page gate replace the milestone gate.
 
 
@@ -731,7 +620,7 @@ Free-design and brand-only pages use `pptx_structure.mode: flat`. Draw the compl
 
 Do not duplicate specialized identity with `data-pptx-role`. Add it only to structural page-frame objects whose package, page-number, or animation behavior is not already expressed by `data-pptx-layer`, `data-pptx-placeholder`, or `data-pptx-native`; such an element needs a stable unique `id`. Do not add generic content roles to ordinary titles, body text, cards, KPIs, diagrams, charts, icons, or images. Full contract: [`references/semantic-svg.md`](references/semantic-svg.md).
 
-**Page render check (Mandatory, every page)**: right after a page is written, render it and look at it once — `python3 ${SKILL_DIR}/scripts/visual_review.py <project_path> --pages <NN> --server-url <live-preview URL>`, then Read the PNG it reports under `<project_path>/.preview/`. Fix only visible defects — text crossing a line or shape, text past its box or the canvas, a clipped or orphaned label, chrome off the anchor positions — by hand-editing that page; do not restyle. If playwright or the preview server is unavailable, skip silently; the static gates stand.
+**Page render check (Mandatory, every page)**: right after a page is written, render it and look at it once — `python3 ${SKILL_DIR}/scripts/visual_review.py <project_path> --pages <NN> --server-url <live-preview URL>`, then Read the PNG it reports under `<project_path>/.preview/`. Fix only visible defects — text crossing a line or shape, text past its box or the canvas, a clipped or orphaned label, chrome off the anchor positions — by hand-editing that page; do not restyle. If no browser or preview server is available, tell the user the pages were not rendered; the static gates stand.
 
 **Milestone gate (Mandatory)** — after page 1, and after every 4th page thereafter (P04, P08, …):
 ```bash
@@ -740,7 +629,7 @@ python3 ${SKILL_DIR}/scripts/svg_quality_checker.py <project_path> --pages 2-4  
 ```
 The page-1 run is the strictest instance — structural violations are systematic, and a first-page error repeated deck-wide costs a whole-deck rewrite; fix every error before drawing page 2. **Hard rule**: `--authoring` belongs to the P01 gate only — the final full sweep runs without it, so a lock page still absent there is an error. Each later run is **incremental**: `--pages` re-checks only the block authored since the last gate, so already-dispositioned earlier-page findings are not re-surfaced (deck-wide contract checks defer to the final full sweep below). Fix every `error` while the block's context is hot, and disposition each `text geometry:` warning immediately (same one-line disposition contract as the deck-wide gate below). **Clean block**: continue to the next page; report the gate only when it found something to fix. Repair scope stays ≤4 hot pages; the deck-wide sweep and the checker's spec-lock drift check backstop the gaps.
 
-**Quality Check Gate (Mandatory)** — after all SVGs, BEFORE annotation handling and speaker notes (with the milestone gate in force this is a parity sweep — expect only cross-page or late-edit findings; any residual finding still follows the rules below):
+**Quality Check Gate (Mandatory)** — after all SVGs, BEFORE annotation handling (with the milestone gate in force this is a parity sweep — expect only cross-page or late-edit findings; any residual finding still follows the rules below):
 ```bash
 python3 ${SKILL_DIR}/scripts/svg_quality_checker.py <project_path>
 python3 ${SKILL_DIR}/scripts/consistency_check.py <project_path> --terms   # one spelling per term deck-wide
@@ -761,14 +650,12 @@ python3 ${SKILL_DIR}/scripts/number_ledger.py check <project_path>        # §XI
 **Selective pixel check (automatic, non-blocking)** — after the gate, the message review and the copy polish: every page had its page render check, so render again only the pages edited after it (gate fixes, merge fixes, review or polish edits) and eyeball them:
 
 ```bash
-python3 ${SKILL_DIR}/scripts/visual_review.py <project_path> --pages <tokens> --server-url <live-preview URL>
+python3 ${SKILL_DIR}/scripts/visual_review.py <project_path> --pages <NN> [<NN> …] --server-url <live-preview URL>
 ```
 
-The Step 6 live-preview server is already running — pass its actual URL from the launch log. Read each rendered PNG from `<project_path>/.preview/` and fix any real overlap / overflow by hand-editing the SVG (main agent; discipline rules 6 and 9 apply — no sub-agents, no script-generated SVG). If playwright or the server is unavailable, skip silently — the static gate stands alone. This pass is automatic and never a user stop; the full-rubric [`visual-review`](workflows/visual-review.md) workflow remains opt-in.
+The Step 6 live-preview server is already running — pass its actual URL from the launch log. Read each rendered PNG from `<project_path>/.preview/` and fix any real overlap / overflow by hand-editing the SVG (main agent; discipline rules 6 and 9 apply — no sub-agents, no script-generated SVG). If the render still fails with the installed-Chrome/Edge fallback, tell the user in one line that pages were not looked at, and continue — the static gate stands alone. This pass is automatic and never a user stop; the full-rubric [`visual-review`](workflows/visual-review.md) workflow remains opt-in.
 
-**Logic Construction Phase (opt-in)**: only when the user requested speaker notes / narration (recorded in `design_spec.md §X`), generate speaker notes → `<project_path>/notes/total.md`. **Default — no request → skip this phase entirely**: write no `notes/` files; Step 7.1 is skipped and export simply embeds no notes. A later narration/audio request generates notes on demand via [`generate-audio`](workflows/generate-audio.md).
-
-**✅ Checkpoint — Confirm all SVGs (and notes, when requested) are fully generated and quality-checked. Run the applicable conditional gates below, then proceed to Step 7**:
+**✅ Checkpoint — Confirm all SVGs are fully generated and quality-checked. Run the applicable conditional gates below, then proceed to Step 7**:
 ```markdown
 ## ✅ Executor Phase Complete
 - [x] Live preview started before the first SVG and kept available at the reported URL
@@ -779,12 +666,11 @@ The Step 6 live-preview server is already running — pass its actual URL from t
 - [x] consistency_check.py --terms warnings dispositioned one by one (unified or stated intent)
 - [x] number_ledger.py check warnings dispositioned
 - [x] Text-geometry warnings dispositioned one by one (fix or stated intent)
-- [x] Page render check done on every page (silently skipped when playwright or the preview server is absent)
+- [x] Page render check done on every page (or its failure reported to the user in one line)
 - [x] Deck message review run; each finding fixed or stated
 - [x] Copy polish applied through deck_copy.py (applied / rejected list in analysis/copy_polish.json) and changed pages re-checked
-- [x] Selective pixel check run on pages edited after their render check (silently skipped when playwright or the preview server is absent)
+- [x] Selective pixel check run on pages edited after their render check (or its failure reported)
 - [x] Structured-template PPTX warnings dispositioned one by one when applicable
-- [x] Speaker notes generated at notes/total.md (only when requested; skipped by default)
 ```
 
 > **Chart pages?** If this deck contains data charts (bar / line / pie / radar / etc.), run the standalone [`verify-charts`](workflows/verify-charts.md) workflow before Step 7 to calibrate coordinates. Hand-placed chart marks drift from the data; verify-charts recomputes coordinates from the values. Skip if no chart pages.
@@ -795,26 +681,21 @@ The Step 6 live-preview server is already running — pass its actual URL from t
 
 ### Step 7: Post-processing & Export
 
-🚧 **GATE**: Step 6 complete; all SVGs generated to `svg_output/`; speaker notes `notes/total.md` generated when the user requested them (default no-notes path has no `notes/` and satisfies this gate).
+🚧 **GATE**: Step 6 complete; all SVGs generated to `svg_output/`.
 
-🚧 **Image readiness GATE** (when Step 5 left ai rows in `Needs-Manual`): every expected file must exist at `project/images/<filename>` before running 7.1.
+🚧 **Image readiness GATE** (when Step 5 left ai rows in `Needs-Manual`): every expected file must exist at `project/images/<filename>` before running Step 7.2.
 
 **Failure recovery**: if a Step 7 command fails, fix the owning source artifact and resume from the failed sub-step per [`workflows/failure-recovery.md`](workflows/failure-recovery.md). Do not restart the planning session unless the owning source changed.
 
-> If files are missing: PAUSE and print the user-drop request — one line per missing image with its exact filename, purpose, and recommended dimensions/ratio (from `design_spec.md §VIII`) — and ask the user to place their chosen images at `project/images/<filename>`. Resume Step 7.1 only after all expected files are in place. `finalize_svg.py` and `svg_to_pptx.py` do not detect missing files at this layer — proceeding with gaps produces a deck with broken image references.
+> If files are missing: PAUSE and print the user-drop request — one line per missing image with its exact filename, purpose, and recommended dimensions/ratio (from `design_spec.md §VIII`) — and ask the user to place their chosen images at `project/images/<filename>`. Resume Step 7 only after all expected files are in place. `finalize_svg.py` and `svg_to_pptx.py` do not detect missing files at this layer — proceeding with gaps produces a deck with broken image references.
 
-> **Spot-illustration sheets at this gate**: `slice` element files are **derived**, not placed by the user. If a sheet was `Needs-Manual` (offline), the element files do not exist yet — list the **sheet** filename (`images/<sheet>.png`) plus its element target names, and instruct: place the sheet, then run the Step 5 `slice_images.py` command for it, then re-run `analyze_images.py`, before resuming 7.1. Never tell the user to hand-place the individual element files — they only come from slicing the sheet.
+> **Spot-illustration sheets at this gate**: `slice` element files are **derived**, not placed by the user. If a sheet was `Needs-Manual` (offline), the element files do not exist yet — list the **sheet** filename (`images/<sheet>.png`) plus its element target names, and instruct: place the sheet, then run the Step 5 `slice_images.py` command for it, then re-run `analyze_images.py`, before resuming Step 7. Never tell the user to hand-place the individual element files — they only come from slicing the sheet.
 
-> ⚠️ Run the three sub-steps **one at a time** — each must complete successfully before the next.
+> ⚠️ Run the sub-steps **one at a time** — each must complete successfully before the next.
 > ❌ **NEVER** combine them into a single code block or shell invocation.
 
-Canonical three-command pipeline (this step is the workflow authority;
+Canonical command pipeline (this step is the workflow authority;
 `references/shared-standards.md` §5 points here):
-
-**Step 7.1** — Split speaker notes (only when `notes/total.md` exists — skipped on the default no-notes path):
-```bash
-python3 ${SKILL_DIR}/scripts/total_md_split.py <project_path>
-```
 
 **Step 7.2** — SVG post-processing (icon embedding / image crop & embed / raster image optimization / text flattening) — **on-demand, deferred by default**. The native export (7.3) reads `svg_output/` directly and does not need this step. Run it only when the user asks for the self-contained SVG previews (direct open / manual PowerPoint insertion) or a workflow explicitly needs `svg_final/`; skipping it on the default PPTX-only path is not an error (`verify_deck.py` treats an absent `svg_final/` as deferred finalize):
 ```bash
@@ -822,14 +703,14 @@ python3 ${SKILL_DIR}/scripts/finalize_svg.py <project_path>
 ```
 This step writes self-contained visual-preview SVGs to `svg_final/`. Those files may be opened directly or manually inserted into PowerPoint as SVG pictures. Default raster handling embeds images at the rendered SVG size budget (`--image-scale 2`, `--max-dimension 2560`); opaque PNG photos may be written as JPEG, and transparent assets remain PNG. The existing EMF/WMF exception still applies: Office vector assets stay externally referenced for lossless native-PPTX passthrough, so the native PPTX remains the source of truth for pages that use them. Use `--no-compress` or a higher `--max-dimension` only for diagnostic / high-fidelity SVG previews.
 
-**Step 7.3** — Export PPTX (embeds speaker notes when `notes/` files exist; no-notes decks export without notes):
+**Step 7.3** — Export PPTX:
 ```bash
 python3 ${SKILL_DIR}/scripts/svg_to_pptx.py <project_path>
 # Output (default-flow mode):
 #   exports/<title>_ver<N>.pptx                       ← native pptx (canonical output, reads svg_output/; verN auto-increments per export)
 #   backup/<timestamp>/svg_output/                    ← Executor SVG source backup (always written)
-# Add --native-objects to emit real editable chart/table objects instead of flattened shapes:
-#   exports/<title>_ver<N>_native_charts.pptx         ← native chart/table objects (data-pptx-native markers)
+#   exports/<title>_ver<N>_native_charts.pptx         ← same deck with editable PowerPoint chart/table objects; written automatically when a page carries data-pptx-native markers
+# Add --native-objects to write only that editable version.
 # Re-export with --recorded-narration audio (generate-audio workflow) embeds per-slide narration:
 #   exports/<title>_ver<N>_narrated.pptx              ← narrated pptx (embedded audio + auto-advance timings)
 ```
@@ -869,42 +750,7 @@ python3 ${SKILL_DIR}/scripts/svg_to_pptx.py <project_path>
 > SVG. Export keeps every represented object Slide-local under PowerPoint's
 > default Master and Blank Layout.
 >
-> Deck/layout template projects use `pptx_structure.mode: structured`, a
-> complete `pptx_masters` roster, and exactly one `pptx_layouts` row per page
-> in `<master_key> | <layout_key> | <PowerPoint layout name>` form. Every SVG
-> root repeats the Master/Layout keys and picker names. Master/Layout fixed
-> visuals are direct root atoms; a `<g data-pptx-layer="master|layout">` is
-> forbidden. Reusable slots are direct root `<g id>` elements with positive
-> design-zone bounds and exactly one compatible carrier. A composite region
-> uses only the explicit `object` + `proxy` fallback, and a Layout may
-> intentionally have zero slots.
->
-> Structured template export creates the declared Masters and Layouts,
-> promotes the represented
-> atoms, binds slot carriers, installs the locked theme/text defaults, and
-> reopens the candidate package to verify Presentation → Master → Layout →
-> Slide registration, picker names, static-object rosters, placeholder
-> type/index/bounds, carrier bindings, hidden proxies, and zero-slot Layouts.
-> It never selects pages, clusters visuals, promotes repeated chrome by
-> heuristic, or invents missing structure. Legacy structured/template projects
-> using `baseline`, `template`,
-> `preserve`, `layout_strategy`, `data-pptx-layout-kind`,
-> `distilled`/`utility`, direct atomic placeholders, or incomplete Master
-> identity must run
-> [`restore-pptx-structure`](workflows/restore-pptx-structure.md) before
-> export.
-
-
-> **Template structured export** — `page_layouts` records the complete
-> input prototype per page while `pptx_masters` / `pptx_layouts` record the
-> output structure from planning onward. Strict keeps the prototype
-> Master/Layout/slot contract. Adaptive keeps its Master and may assign a new
-> Layout identity during page authoring only when fixed Layout atoms or slot
-> topology/bounds change; the lock is updated immediately. Non-mirror skin
-> remains project-controlled, mirror preserves the reused visual identities,
-> and the exporter never reads a template to add visible objects missing from
-> `svg_output/`. Raw PPTX templates still route to the `ppt-template-fill` skill;
-> reusable template creation goes through `create-template`.
+> Deck/layout template projects use `pptx_structure.mode: structured`; the export contract is in [`references/structured-templates.md`](references/structured-templates.md) §7.
 
 > **Paragraph editability vs line fidelity** — by default, mergeable dy-stacked
 > paragraph blocks collapse into one editable PowerPoint text frame with multiple
@@ -920,89 +766,26 @@ python3 ${SKILL_DIR}/scripts/svg_to_pptx.py <project_path>
 
 > **Native table/chart objects** — supported data charts and pure text-grid
 > tables carry `data-pptx-native` markers by default (Executor transcribes
-> them at draw time; see `references/executor-base.md` §3.2) and the markers
-> stay dormant.
-> Add `--native-objects` only when the user explicitly wants
-> PowerPoint-editable native tables/charts and accepts that those objects may
-> render differently across PowerPoint / Keynote / LibreOffice / WPS; marker-local
-> details not represented by native metadata may be omitted. This is a lossy
-> editable-first contract, not a reason to disable an otherwise supported marker. Without
-> the flag, marked groups export through their SVG fallback children like
-> ordinary SVG content. Imported objects that carry
-> `data-pptx-native-status` are fallback-only; the quality checker and
-> `--native-objects` export surface their reason as warnings rather than silently
-> claiming editability. An imported chart with no baked preview is a different
-> case: `data-pptx-visual-status="placeholder"` plus
-> `data-pptx-route-status="reconstruction-only"` records a diagnostic route.
-> Default export keeps that placeholder with a warning; when the same group has
-> a valid active `data-pptx-native="chart"` payload, `--native-objects` may still
-> reconstruct the editable chart. Invalid or contradictory status declarations
-> remain export errors. For supported parsed classic families, the importer
-> instead emits a deterministic visible fallback with
-> `data-pptx-visual-status="normalized"`; this is readable reconstruction, not
-> a claim of Office pixel parity. Active imported table/chart markers also carry
-> `data-pptx-fallback-sha256`. If their fallback, reachable SVG fragment
-> definition, local reference target, or marker transform changes later, default
-> export keeps that SVG, the mandatory quality checker warns, and
-> `--native-objects` fails rather than discard the edit. Legacy markers
-> without a baseline remain native-compatible and only warn that stale detection
-> is unavailable.
-> Imported table markers may also cover the verified narrow P2 subset:
-> exact physical row/grid topology, canonical rectangular merges with blank
-> covered cells, safe per-side borders, plain multi-paragraph cells, and closed
-> run-level rich text. A rich paragraph contains non-empty `runs`; each run
-> requires `text` and may use only
-> `bold` / `italic` / `underline` / `strike` / `color` / `font_size` /
-> `font_family` / `lang` / `alt_lang`. Presentation-only source run XML
-> normalizes, while relationship-bearing text, extensions, line breaks, fields,
-> tabs, bullets, broken text topology, noncanonical merges, and unsafe direct
-> formatting remain fallback-only. Imported classic charts
-> additionally cover verified column/line/area combos, canonical OHLC stock,
-> area date-axis cases, verified scatter/bubble axes, radar, safe `of_pie`
-> `serLines`, and the closed axis/title/legend plus bar-gap/overlap normalization
-> cases. The importer also accepts the seven closed ChartEx data models:
-> treemap, sunburst, histogram, pareto, box-whisker, waterfall, and funnel.
-> ChartEx data topology is retained for native read-back, but style, axis,
-> labels, and binning details may normalize. These additions do not create a
-> full `AxisSpec`, arbitrary ChartEx import, arbitrary rich OOXML, or new
-> normalized-renderer coverage; unmodeled semantics continue to fail closed
-> without reducing existing active-marker SVG-to-native conversion.
+> them at draw time; see `references/executor-base.md` §3.2). The main file
+> draws marked groups from their SVG children; the `_native_charts` file beside it
+> replaces them with PowerPoint objects, which may render differently across
+> PowerPoint / Keynote / LibreOffice / WPS and omit marker-local details. Hand
+> over the main file as the deck and name the `_native_charts` file as the one to
+> open for editing chart or table data. Imported
+> chart/table markers follow
+> [`references/native-objects.md`](references/native-objects.md) §4.
 
 **Optional animation flags** (page transitions are on by default; per-element entrance is off by default — turn it on only when the user asks for it):
-- `-t <effect>` — page transition. Default `fade`. Options: `fade` / `push` / `wipe` / `split` / `strips` / `cover` / `random` / `none`. `none` removes only the visual transition; an explicit automatic advance remains valid.
-- `-a <effect>` — per-element entrance animation. **Default `none`** — pages appear as a whole, no auto-firing element builds (the unsolicited cascade reads as the "AI deck" tell). Opt in with `auto` (map effect from group id: chart→wipe, card-/step-/pillar-→fly, title/takeaway→fade; image-like ids `hero` / `figure-` / `image` / `img-` / `kpi` cycle a richer pool — zoom / dissolve / circle / box / diamond / wheel — so multiple images vary across the deck), a specific effect like `fade`, or `mixed` for the legacy 16-effect cycle. Requires top-level `<g id="...">` groups (already required by Executor).
-- `--animation-trigger {on-click,with-previous,after-previous}` — Start mode (matches PowerPoint's animation-pane Start dropdown). Default `after-previous` (click-free cascade; pace via `--animation-stagger`). Use `on-click` for presenter-paced reveals, or `with-previous` for all-at-once.
-- `--animation-config <path>` — optional object-level sidecar. Default: `<project_path>/animations.json` when present.
-- `--auto-advance <seconds>` — kiosk-style auto-play. Click remains enabled, so click or timer may advance the slide.
-
-**Animation compatibility gate**: the default element animation remains `none`.
-When animation is enabled, unknown effects/modes/triggers, invalid numeric or
-order values, missing slide/group references, and explicit structural layer,
-static-role, or static-placeholder targets fail export; they never downgrade
-or disappear silently. An explicit
-sidecar group may override only the legacy chrome-name heuristic. `random`
-resolution is stable for the same effective input; with `--conversion-trace`,
-its resolved rows are written to the trace. Generated export performs per-slide semantic
-read-back plus package timing/`p:cTn`/`p:spTgt` validation. Narration merges
-audio timing into the existing DOM and preserves animation rows. Direct-PPTX
-routes preserve source object animation, compare its object-animation fingerprint
-before/after allowed edits, and validate structure; they do not author
-animation effects. The exact 22 tuples and OOXML rules live in
-[`scripts/docs/pptx-animations.md`](scripts/docs/pptx-animations.md).
-
-**Optional custom animations** (only when the user asks to tune animation order/effects/timing for specific objects):
-
-Run the standalone [`customize-animations`](workflows/customize-animations.md) workflow. Default export applies page transitions but no per-element entrance animation; create `animations.json` (or pass `-a auto`) only when the user asks for element animation or object-level customization.
+- `-t <effect>` — page transition. Default `fade`; `none` turns it off.
+- `-a <effect>` — per-element entrance. Default `none`; `auto` maps effects from group ids.
+- Trigger, sidecar, auto-advance and the compatibility gate: read [`references/animations.md`](references/animations.md) §9 when the user asks for animation. Order, effect or timing of specific objects: run [`customize-animations`](workflows/customize-animations.md).
+- Do not promise identical animation playback in Keynote or other applications.
 
 **Optional recorded narration** (only when the user asks for narrated/video export):
 
 Run the standalone [`generate-audio`](workflows/generate-audio.md) workflow. The AI picks a narration backend (`edge` by default, or a configured cloud provider such as ElevenLabs / MiniMax / Qwen / CosyVoice for high-quality or cloned voices), asks the user once (backend + voice + rate/settings + embed-or-not, all with recommended values), then executes `notes_to_audio.py` and (if chosen) re-exports the PPTX with `--recorded-narration audio`.
 
 Do NOT call `notes_to_audio.py` directly without going through the workflow — `--voice` / `--voice-id` is required and the workflow produces the locale/provider-aware recommendation that makes the choice meaningful.
-
-Full effect list, anchor logic, and limits: [`references/animations.md`](references/animations.md).
-The compatibility contract covers PowerPoint OOXML; do not promise identical
-animation playback in Keynote or other presentation applications.
 
 > ❌ **NEVER** substitute `cp` for `finalize_svg.py` — finalize performs multiple critical processing steps
 > ❌ **NEVER** use `-s final` for a release export. It is a diagnostic comparison only; the supported native route reads `svg_output/`.
@@ -1017,7 +800,7 @@ python3 ${SKILL_DIR}/scripts/verify_deck.py <project_path>
 >
 > **Iteration speed path**: while re-exporting repeatedly (fixing pages, re-running Step 7.2–7.3), add `--no-render` to skip the render — it costs roughly 7–13s per deck. Drop the flag for the final run before hand-off, so the deck is never delivered without one look at the converted pixels.
 
-**Lightweight exported-PPTX visual sanity check (DEFAULT — one pass, not deep verification)**: Read the `_pptx_render/<stem>-grid.png` the command above prints, once, for obvious text overflow/collision, missing assets, or font substitution. Open only visibly suspect pages at full resolution; do not render and compare every page individually by default. When OfficeCLI is available, its `issues --json` scan MAY run alongside as a non-blocking suspicion signal.
+**Lightweight exported-PPTX visual sanity check (DEFAULT — one pass, not deep verification)**: Read the `_pptx_render/<stem>-grid.png` the command above prints, once, for obvious text overflow/collision, missing assets, or font substitution. The OfficeCLI renderer draws three things PowerPoint does not: a date and a second page number from the Layout, no arrowheads on curved paths, and a path-clipped picture as a rectangle. Do not repair those. Open only visibly suspect pages at full resolution; do not render and compare every page individually by default. When OfficeCLI is available, its `issues --json` scan MAY run alongside as a non-blocking suspicion signal.
 
 - Contact sheet clean and no suspicion signal: deliver immediately and state that the lightweight visual sanity check passed; the full [`verify-pptx-export`](workflows/verify-pptx-export.md) workflow was not run.
 - Visible or reported suspicion, or no usable exported-PPTX render: identify the page/finding and recommend [`verify-pptx-export`](workflows/verify-pptx-export.md) to the user. **Do not auto-enter that workflow or start its iterative repair loop.** Run it only after explicit user approval.
@@ -1043,11 +826,12 @@ Read the role's reference file before acting in that role.
 
 | Resource | Path |
 |----------|------|
-| Shared technical constraints | `references/shared-standards.md` |
+| Flat-deck drawing rules (default Executor read) | `references/executor-cheatcard.md` |
+| Shared technical constraints (structured decks in full; flat decks by section) | `references/shared-standards.md` |
 | Strategist image system (conditional load) | `references/strategist-images.md` |
 | Native object conversion contracts (conditional load) | `references/native-objects.md` |
 | Structured template route standards (conditional load) | `references/structured-templates.md` |
-| Speaker-notes framework (opt-in load) | `references/speaker-notes.md` |
+| Speaker notes — not a pipeline step; load only when the user explicitly asks for notes or narration of a finished deck | `references/speaker-notes.md` |
 | Native preset shape authoring | `references/native-shape-authoring.md` |
 | Semantic SVG marker contract | `references/semantic-svg.md` |
 | Canvas format specification | `references/canvas-formats.md` |

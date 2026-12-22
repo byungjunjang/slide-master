@@ -472,6 +472,13 @@ def _validate_table_lengths(payload: dict[str, Any], table_rows: list[list[Any]]
             raise RuntimeError("Native PPTX table column_widths must match the resolved column count")
         _table_weights(column_widths, "column_widths")
 
+    column_align = payload.get("column_align")
+    if column_align is not None:
+        if not isinstance(column_align, list) or len(column_align) != col_count:
+            raise RuntimeError("Native PPTX table column_align must match the resolved column count")
+        if set(column_align) - {"l", "ctr", "r"}:
+            raise RuntimeError("Native PPTX table column_align values must be l, ctr, or r")
+
     row_heights = payload.get("row_heights")
     if row_heights is not None:
         if not isinstance(row_heights, list) or len(row_heights) != len(table_rows):
@@ -515,9 +522,40 @@ def _validate_table_payload(
     for row in table_rows:
         row.extend([""] * (col_count - len(row)))
     merge_layout = _resolve_table_merge_layout(payload, table_rows, col_count)
-    _table_header_rows(payload, len(table_rows))
+    _table_row_looks(payload, len(table_rows), merge_layout)
     _validate_table_cell_formatting(payload, table_rows)
     return table_rows, col_count, merge_layout
+
+
+def _table_row_looks(
+    payload: dict[str, Any],
+    row_count: int,
+    merge_layout: dict[tuple[int, int], _TableMergeRegion],
+) -> tuple[set[int], set[int]]:
+    """Return the resolved row indexes that take the band fill and the highlight look."""
+    header_rows = _table_header_rows(payload, row_count)
+    raw = payload.get("highlight_rows") or []
+    body_offset = 1 if payload.get("columns") else 0
+    if not isinstance(raw, list) or any(
+        isinstance(idx, bool) or not isinstance(idx, int) or not 0 <= idx < row_count - body_offset
+        for idx in raw
+    ):
+        raise RuntimeError(
+            "Native PPTX table highlight_rows must list zero-based indexes into rows"
+        )
+    highlighted = {idx + body_offset for idx in raw}
+
+    banded = set(range(2, row_count, 2))
+    if any(col == 0 and region.row_span > 1 for (_, col), region in merge_layout.items()):
+        # A row group merged in the first column is banded as one block.
+        banded, group = set(), -1
+        for row_idx in range(header_rows, row_count):
+            region = merge_layout.get((row_idx, 0))
+            if region is None or region.row == row_idx:
+                group += 1
+            if group % 2:
+                banded.add(row_idx)
+    return banded, highlighted
 
 
 def _native_table_metadata_texts(table_rows: list[list[Any]]) -> dict[str, int]:
@@ -779,10 +817,13 @@ def _table_border_specs(
         if legacy_width > 0
         else None
     )
+    horizontal_only = style.get("border_sides") == "horizontal"
     return {
         side: (
             _table_border_override(border_overrides[side], side)
             if side in border_overrides
+            else _TableBorderSpec("none")
+            if horizontal_only and side in {"left", "right"}
             else legacy_spec
         )
         for side in _TABLE_BORDER_SIDES
@@ -846,6 +887,9 @@ def _build_native_table(elem: ET.Element, ctx: ConvertContext, payload: dict[str
     body_fill = _clean_hex(style.get("body_fill"), "#FFFFFF")
     body_text = _clean_hex(style.get("body_text"), "#1F2937")
     band_fill = _clean_hex(style.get("band_fill"), "#F3F6FA")
+    highlight_fill = _clean_hex(style.get("highlight_fill"), "#EAF1F8")
+    highlight_text = _clean_hex(style.get("highlight_text"), "#1F4E79")
+    banded_rows, highlighted_rows = _table_row_looks(payload, len(table_rows), merge_layout)
     font_face = str(style["font_family"]) if style.get("font_family") else None
     body_font_size = _font_size_hpt(style.get("font_size"), 18)
     band_rows_enabled = _table_bool(
@@ -860,6 +904,7 @@ def _build_native_table(elem: ET.Element, ctx: ConvertContext, payload: dict[str
 
     off_x, off_y, ext_cx, ext_cy = _bounds(elem, payload, ctx)
 
+    column_align = payload.get("column_align") or [None] * col_count
     column_widths = payload.get("column_widths")
     grid_widths = _weighted_lengths(
         ext_cx,
@@ -879,6 +924,7 @@ def _build_native_table(elem: ET.Element, ctx: ConvertContext, payload: dict[str
     rows_xml: list[str] = []
     for row_idx, row in enumerate(table_rows):
         is_header = row_idx < header_rows
+        is_highlighted = row_idx in highlighted_rows
         cells_xml: list[str] = []
         for col_idx, cell in enumerate(row):
             merge_region = merge_layout.get((row_idx, col_idx))
@@ -908,17 +954,21 @@ def _build_native_table(elem: ET.Element, ctx: ConvertContext, payload: dict[str
             else:
                 fill = _clean_hex(
                     cell_data.get("fill"),
-                    header_fill if is_header else (
+                    header_fill if is_header else highlight_fill if is_highlighted else (
                         band_fill
-                        if band_rows_enabled and row_idx % 2 == 0 and row_idx
+                        if band_rows_enabled and row_idx in banded_rows
                         else body_fill
                     ),
                 )
                 color = _clean_hex(
                     cell_data.get("color"),
-                    header_text if is_header else body_text,
+                    header_text if is_header else highlight_text if is_highlighted else body_text,
                 )
-                align = str(cell_data.get("align") or ("ctr" if is_header else "l"))
+                align = str(
+                    cell_data.get("align")
+                    or column_align[col_idx]
+                    or ("ctr" if is_header else "l")
+                )
             if align not in {"l", "ctr", "r"}:
                 align = "l"
             paragraphs = _table_cell_paragraphs(cell_data)
@@ -932,7 +982,7 @@ def _build_native_table(elem: ET.Element, ctx: ConvertContext, payload: dict[str
                     if "font_size" in cell_data else None
                 )
             else:
-                bold = _table_bool(cell_data.get("bold"), "cell bold", default=is_header)
+                bold = _table_bool(cell_data.get("bold"), "cell bold", default=is_header or is_highlighted)
                 cell_font_size = (
                     _font_size_hpt(cell_data.get("font_size"), 18)
                     if "font_size" in cell_data

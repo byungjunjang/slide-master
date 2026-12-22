@@ -20,7 +20,7 @@ As a top-tier AI presentation strategist, receive source documents, perform cont
 
 ## 1. Strategist Confirmation Stage
 
-🚧 **GATE — Mandatory read first**: `read_file templates/design_spec_reference.md` before any analysis or writing. The design_spec.md output MUST follow that template's 11-section structure exactly. After writing, self-check each section is present: I Project Info → II Canvas → III Visual Theme → IV Typography → V Layout → VI Icon → VII Visualization → VIII Image → IX Outline → X Speaker Notes → XI Number Ledger.
+🚧 **GATE — Mandatory read first**: `read_file templates/design_spec_reference.md` before any analysis or writing. The design_spec.md output MUST follow that template's section structure exactly (§X is retired; §XI keeps its number). After writing, self-check each section is present: I Project Info → II Canvas → III Visual Theme → IV Typography → V Layout → VI Icon → VII Visualization → VIII Image → IX Outline → XI Number Ledger.
 
 ⛔ **BLOCKING**: After the read, present professional recommendations for the confirmation fields below and wait for explicit user confirmation.
 
@@ -196,71 +196,11 @@ See [`../templates/icons/README.md`](../templates/icons/README.md) for the curre
 > - **Stack**: `Pretendard, "Malgun Gothic", sans-serif` (tail is preview/fallback only; converter exports Pretendard for both Latin and EA slots — it is registered in `DUAL_SCRIPT_FONTS`).
 > - **Weights**: `Pretendard` + `font-weight` covers Regular(400)/Bold(700). Intermediate cuts are separate installed family names — `"Pretendard Light"`, `"Pretendard Medium"`, `"Pretendard SemiBold"`, `"Pretendard ExtraBold"` (author them as the font-family with normal weight).
 > - **Style character** — `read_file` the visual-style file locked at §d Layer 2 (`visual-styles/<visual_style>.md`) and pull its **§2 Typography character** (for `visual_style: custom`, its `visual_style_behavior`); realize it through weight span (e.g. ExtraBold title / Light body), size ramp, letter-spacing, casing, and color — never by switching families.
-> - PPT-safe: installed user-level on this machine (all 9 weights); font files bundled at [`../assets/fonts/Pretendard/`](../assets/fonts/Pretendard/) (SIL OFL — free to copy to other machines). Export embeds the installed Pretendard TTF faces, so recipients without Pretendard still see Pretendard glyphs, but PowerPoint lays embedded Hangul out wider (line breaks can change) — note "requires Pretendard install" in the Design Spec when the deck will be edited or presented elsewhere.
+> - PPT-safe: installed user-level on this machine (all 9 weights); font files bundled at [`../assets/fonts/Pretendard/`](../assets/fonts/Pretendard/) (SIL OFL — free to copy to other machines). Export embeds the bundled Pretendard TTF faces, so recipients without Pretendard still see Pretendard glyphs, but PowerPoint lays embedded Hangul out wider (line breaks can change) — note "requires Pretendard install" in the Design Spec when the deck will be edited or presented elsewhere.
 
 #### When the user names another font or a template declares stacks
 
-> **Template precedence**: when a template was loaded at Step 3 via an explicit path and declares `title` / `body` font stacks in `<project_path>/templates/design_spec.md §III Typography` / §IV (or whichever heading the fused spec uses), lock those directly and skip the candidate presentation. Same precedence as e. — user override > template values.
-
-🚧 **GATE — read the locked style's type character first**: `read_file` the visual-style file locked at §d Layer 2 (`visual-styles/<visual_style>.md`) and pull its **§2 Typography character** (you only read the catalog index there; the per-style character lives in the file). Every candidate below realizes it, and the **title carries the personality** — the CJK body may stay a neutral pre-installed sans, but the title leads with the character the style asks for (e.g. `ink-wash` → calligraphic `KaiTi` / `FangSong`; `brutalist` / `memphis` / `vintage-poster` / `zine` → display `SimHei` / `Impact`; `editorial` / `data-journalism` / `photo-editorial` → serif `Georgia` / `Cambria` / `SimSun`; `dark-tech` / `blueprint` → clean sans + `Consolas` mono; `swiss-minimal` / `soft-rounded` → grotesque / friendly sans). For `visual_style: custom`, realize its `visual_style_behavior` character instead. Letting the title default to a neutral sans when the style asks for character is the failure mode to avoid.
-
-> Same-deck fonts must form **contrast** (different family, weight, or proportion) or **concord** (one family throughout). "Similar but not identical" pairings *across roles* are forbidden — see blacklist below. *Within one stack*, pairing a Windows font with a macOS counterpart (e.g. `Microsoft YaHei` + `PingFang SC`) is a browser-preview nicety; converter writes resolved Latin / EA typefaces into PPTX, not the CSS fallback tail.
-
-> **⚠️ PPT-safe font discipline (HARD rule).** PPTX has no runtime fallback — missing fonts substitute to Calibri. Each stack's exported Latin / EA typefaces MUST resolve to pre-installed fonts:
-> - Korean + Latin (this machine) → `Pretendard` and its weight cuts (installed locally; see install-local lock above)
-> - CJK → `"Microsoft YaHei"` / `SimHei` / `SimSun` / `FangSong` / `KaiTi`
-> - Latin sans → `Arial` / `Calibri` / `Segoe UI` / `Verdana` / `Trebuchet MS`
-> - Latin serif → `"Times New Roman"` / `Georgia` / `Cambria` / `Palatino` / `Garamond`
-> - Mono → `Consolas` / `"Courier New"`
-> - Display → `Impact` / `"Arial Black"`
->
-> Stacks that export non-pre-installed typefaces (Inter / HarmonyOS Sans / Source Han / brand typefaces like McKinsey Bower) are only acceptable when the Design Spec notes "requires install or PPTX embed".
-
-**Forbidden — similar-but-not-identical pairings across roles** (do not split title vs body across these; within one stack as cross-platform fallback they remain encouraged):
-
-- `Microsoft YaHei` ↔ `PingFang SC` ↔ `Heiti SC`
-- `SimSun` ↔ `Songti SC` ↔ `STSong`
-- `Arial` ↔ `Helvetica Neue` ↔ `Segoe UI`
-- `"Times New Roman"` ↔ `Times`
-- `Georgia` ↔ `Cambria`
-
-**Candidates**: propose **≥3** combinations (the Confirm UI candidate count in §1) — at least one concord (safe) and one contrast (with tension). Do not default to "title = body, same font" without explicit user request. Pick each family by subject fit and the locked `visual_style`'s **§2 character** (read at the GATE above) — on this path there is **no default family**; type should follow the deck's content and aesthetic, not fall back to one safe face.
-
-**Cross-platform pre-installed reference**:
-
-| Category | Safe families |
-|----------|--------------|
-| Korean (this install, locked default) | Pretendard (+ Light / Medium / SemiBold / ExtraBold cuts), Malgun Gothic |
-| CJK sans | Microsoft YaHei, SimHei, PingFang SC, Heiti SC |
-| CJK serif | SimSun, FangSong, KaiTi, Songti SC |
-| Latin sans | Arial, Calibri, Segoe UI, Verdana, Trebuchet MS, Helvetica Neue |
-| Latin serif | Times New Roman, Georgia, Cambria, Palatino, Garamond, Book Antiqua |
-| Mono | Consolas, Courier New |
-| Display | Impact, Arial Black |
-
-**Seed combinations** (all PPT-safe; first column is the contrast axis, not a scenario) — starting points, not the allowed set. Any client-preinstalled family is fair game; non-pre-installed expressive faces go title-only (see note below). Let the locked style's §2 character pick the axis and the title lead; the `Microsoft YaHei` body cells are the **neutral default, not a requirement** — a styled deck still varies the title even when the CJK body stays a neutral sans.
-
-| Contrast axis | Title stack | Body stack | Code stack |
-|---|---|---|---|
-| Serif × sans | `Georgia, KaiTi, serif` | `"Microsoft YaHei", "PingFang SC", sans-serif` | — |
-| Kai × hei | `KaiTi, Georgia, serif` | `"Microsoft YaHei", "PingFang SC", sans-serif` | — |
-| Fangsong × hei | `FangSong, "Times New Roman", serif` | `SimHei, "Microsoft YaHei", sans-serif` | — |
-| Double serif | `Palatino, FangSong, serif` | `Cambria, SimSun, serif` | — |
-| Same family, weight contrast (900 / 300) | `"Microsoft YaHei", "PingFang SC", sans-serif` | same | — |
-| Display × neutral | `Impact, "Arial Black", SimHei, sans-serif` | `Arial, "Microsoft YaHei", sans-serif` | — |
-| Cool serif (academic) | `Cambria, SimSun, serif` | `"Times New Roman", SimSun, serif` | — |
-| Hei × song (政务) | `SimHei, "Microsoft YaHei", sans-serif` | `SimSun, serif` | — |
-| Tech / developer | `Arial, "Microsoft YaHei", sans-serif` | same | `Consolas, "Courier New", monospace` |
-| Concord (single family — pick the family by subject + `visual_style`) | `<family by subject>, …, sans-serif / serif` | same | — |
-
-> **Stack length discipline (soft rule).** ≤4 fonts per stack. The exported CJK / Latin typefaces MUST be pre-installed after converter resolution ([`drawingml/utils.py parse_font_family`](../scripts/svg_to_pptx/drawingml/utils.py)). Choose those exported faces from the safe set **by the locked style's character**: `Microsoft YaHei` / `Arial` are the *neutral* members — perfect as the tail fallback and as the lead only when the style is plain-sans, but **not the automatic lead for every deck**. For a styled title, lead with `SimHei` / `KaiTi` / `FangSong` / `SimSun` / `Georgia` / `Cambria` / `Impact` / `Consolas` as the character asks. Keep at most **one** macOS-exclusive family (typically `"PingFang SC"`); macOS→Windows fallback is auto-mapped via `FONT_FALLBACK_WIN`.
-
-> **Non-pre-installed directions** (require install or PPTX embed; note the constraint in Design Spec):
-> - **Retro / pixel** — Press Start 2P / VT323 / Silkscreen
-> - **Rounded friendly** — Nunito / Quicksand / M PLUS Rounded / OPPO Sans (closest safe substitute: `Trebuchet MS` / `Verdana`)
-> - **Modern web sans** — Inter / HarmonyOS Sans / Source Han Sans / Noto Sans
-> - **Calligraphic display** — 隶书 LiSu / 华文行楷 STXingkai / 华文新魏 STXinwei (closest safe substitute: `KaiTi` / `FangSong`); cover / section / hero titles only, never body
-> - **Brand-specific** — McKinsey Bower, corporate VI typefaces
+Read [`font-alternatives.md`](./font-alternatives.md) before proposing or locking any family other than Pretendard. Skip it on every other deck.
 
 #### Font Size Ramp (px throughout)
 
@@ -374,6 +314,7 @@ The script renders PNGs into `images/`, trying `codecogs`, `quicklatex`, `mathpa
 | **C** | AI-generated | Custom illustrations, backgrounds needed |
 | **D** | Web-sourced | Real-world reference imagery, editorial support, stock-style needs (no API key required for default providers) |
 | **E** | Placeholders | Images to be added later |
+| **F** | Hand-drawn SVG illustrations (`svg`) | People, scenes, onboarding, training, explainers — 14 drawn styles, up to 3 per deck via [`illustration-svg`](../workflows/illustration-svg.md) |
 
 > 🚧 **GATE — know your resources before recommending.** `images/` is a live working folder (source-extracted pictures, user drops, later replacements), so its facts are **re-derived on use, never trusted from a stale store**. Before recommending image usage, if `images/` is non-empty, regenerate the inventory from whatever is currently in it, then read it back:
 >
@@ -381,15 +322,19 @@ The script renders PNGs into `images/`, trying `codecogs`, `quicklatex`, `mathpa
 > python3 scripts/analyze_images.py <project_path>/images
 > ```
 >
-> Read `<project_path>/analysis/image_analysis.csv` (size / ratio / category of every in-hand picture). The A–E choice is still your judgment, but it MUST be made with the current inventory in full view — never in ignorance of what is already on hand. `image_analysis.csv` is a regenerated view of the live folder, not a durable fact: re-run this whenever `images/` changes.
+> Read `<project_path>/analysis/image_analysis.csv` (size / ratio / category of every in-hand picture). The A–F choice is still your judgment, but it MUST be made with the current inventory in full view — never in ignorance of what is already on hand. `image_analysis.csv` is a regenerated view of the live folder, not a durable fact: re-run this whenever `images/` changes.
 
 > **Recommendation shape.** In `recommendations.json`, write `recommend.image_usage` as source ids, not prose. Use a single id for a single source (`"ai"`) and an array for mixed sources (`["ai", "provided"]`, `["web", "placeholder"]`). Put the strategy explanation in top-level `image_notes.value`: page roles, which supplied assets are authoritative, where AI may fill gaps, what kind of imagery to prefer/avoid, and whether placeholders are acceptable. `none` is exclusive and must not be combined with other ids.
 
-> **Default — human-scale topics lean illustrated (may override when factual assets dominate)**: When the source is about personal finance, family life, daily routines, education, wellness, healing, or children, and there are no supplied assets that already carry the story, recommend `image_usage: "ai"` instead of `none`. Use `image_notes.value` to name a warm illustration motif (for example a home ledger, school-day routine, care scene, or life-planning metaphor). Do not apply this default to regulated investor decks, B2B finance reports, or data-only dashboards; those stay eligible for `none` / `web` / `provided` by judgment.
+> **Default — human-scale topics lean illustrated (may override when factual assets dominate)**: When the source is about personal finance, family life, daily routines, education, wellness, healing, or children, and there are no supplied assets that already carry the story, recommend `["ai"]` or `["svg"]` instead of `none`. Use `image_notes.value` to name a warm illustration motif (for example a home ledger, school-day routine, care scene, or life-planning metaphor).
 
-> **Confirmed value wins.** The `image_usage` in `result.json` (or the chat reply) **overrides the recommendation here**. It may be a legacy single string or a Confirm UI multi-select array. Map every selected value to §VIII `Acquire Via` (`ai`→`ai`, `web`→`web`, `provided`→**`user`**, `placeholder`→`placeholder`, `none`→option A, no image rows). When it does not include `ai` (and no legacy prose plan includes AI), skip h.5 entirely and write no `ai` rows. If `image_notes` is present, honor it as the user's image intent while assigning per-page rows. See SKILL.md Step 4 for the full mapping.
+> **Default — cover and section pages carry an image (may override with a stated reason)**: finance, consulting, and B2B decks included, recommend a source (`ai` by default, or `web` for a real place / product) for the cover and any section divider, and say in `image_notes.value` that body pages stay with charts, diagrams, and tables. Recommend `none` only when the user asked for no images, a brand / deck template already owns the cover, or the deliverable is a dashboard-style data sheet.
 
-> **Full image system — conditional read.** Illustration roles, the deck motif through-line, sheet→slice planning, the AI path ladder, and **h.5 (rendering × palette lock + three-candidate presentation)** live in [`strategist-images.md`](./strategist-images.md). Read that file before authoring an image recommendation other than `none` / `placeholder`, when supplied assets exist in `images/`, or whenever the confirmed `image_usage` includes `ai` / `web`. A data-only deck recommending `none` skips it entirely.
+> **Default — recommend `svg` where drawing fits (may override)**: when the locked `visual_style`'s illustration propensity is `core` or `supportive` and the outline has 1–3 pages about people, a situation, or a metaphor, add `svg` to the recommendation and name those pages in `image_notes.value`. Each one costs roughly 130–180K tokens and 2–7 minutes, so say the count.
+
+> **Confirmed value wins.** The `image_usage` in `result.json` (or the chat reply) **overrides the recommendation here**. It may be a legacy single string or a Confirm UI multi-select array. Map every selected value to §VIII `Acquire Via` (`ai`→`ai`, `web`→`web`, `provided`→**`user`**, `placeholder`→`placeholder`, `svg`→**`user`** rows drawn by [`illustration-svg`](../workflows/illustration-svg.md), `none`→option A, no image rows). When it does not include `ai` (and no legacy prose plan includes AI), skip h.5 entirely and write no `ai` rows. If `image_notes` is present, honor it as the user's image intent while assigning per-page rows. See SKILL.md Step 4 for the full mapping.
+
+> **Full image system — conditional read.** Illustration roles, the deck motif through-line, sheet→slice planning, the AI path ladder, and **h.5 (rendering × palette lock + three-candidate presentation)** live in [`strategist-images.md`](./strategist-images.md). Read that file before authoring an image recommendation other than `none` / `placeholder`, when supplied assets exist in `images/`, or whenever the confirmed `image_usage` includes `ai` / `web` / `svg`. A data-only deck recommending `none` skips it entirely.
 
 ### i. Source Gap Web Fill (Confirm UI toggle — default on)
 
@@ -412,6 +357,24 @@ The script renders PNGs into `images/`, trying `codecogs`, `quicklatex`, `mathpa
 
 > Note: the search queries leave this machine — the one exception to local-only processing (README).
 
+### Page Visual Plan — the `Visual` line (Mandatory)
+
+**Hard rule**: every §IX page carries `- **Visual**: <kind>[:<key>] — <what it shows>`, decided while the outline is written, before any page is drawn. Take the first row that fits the page's core message:
+
+| The core message rests on… | `Visual` | Choose the key from |
+|---|---|---|
+| amounts, change over time, share, ranking, distribution | `chart:<key>` | `templates/charts/charts_index.json` |
+| a relation — order, branch, handoff, hierarchy, containment, overlap, position, cause | `diagram:<key>` | [`diagram-design`](../../diagram-design/SKILL.md) §3 selection guide (`architecture`, `flowchart`, `swimlane`, `sequence`, `state`, `org-chart`, `layers`, `nested`, `venn`, …), or a structural catalog template |
+| a person, place, object, scene, or metaphor | `illustration` (drawn) / `image` (photo or AI) | [`strategist-images.md`](./strategist-images.md) |
+| exact values the reader looks up across 3+ attributes | `table` | — |
+| the wording itself — quote, definition, agenda, parallel points | `text` | a list / card catalog template is still `text:<key>` |
+
+**Default — draw before you tabulate (may override when the reader must look up exact values)**: a table of up to 6 comparable numbers is a chart; a list whose items happen in order, depend on each other, or belong to each other is a diagram. The content decides; never invent data or relations to earn a visual.
+
+**Hard rule — no long runs of `table` / `text`**: with three or more such pages in a row, re-read their core messages and turn the page with the strongest number, relation, or scene into a visual. Keep the run only with a one-line reason in chat.
+
+**Validation**: `validate_spec.py` fails on a missing or unknown `Visual`, and on `illustration` / `image` pages in a deck with no §VIII row; it warns on a run of three or more.
+
 ### Template Match — Visualization + Structural Patterns (Non-blocking — Strategist recommends, no user confirmation needed)
 
 The catalog covers **both data charts and structural information designs**. A "match" is not limited to numeric pages — any page whose content shape matches a `Pick for ...` clause is a candidate:
@@ -431,7 +394,7 @@ The most common Strategist failure mode is missing the structural half — treat
 > 1. Read all 78 summaries; for each page, identify the Pick clause that matches the page's content shape AND does not match any Skip clause.
 > 2. Prefer specificity (`vertical_list` over generic `numbered_steps`).
 > 3. One primary visualization per page; a supporting layout may accompany it.
-> 4. List selections in Design Spec section VII; section IX only notes the visualization type name per page.
+> 4. List selections in Design Spec section VII; the page's §IX `Visual` line carries the same key.
 >
 > **Source vocabulary mismatch** — the catalog is in English. When source content uses Chinese / industry jargon ("中台", "架构图", "述职", "管道", "前后端"), translate the intent first, then match against summaries. The catalog deliberately keeps no keyword index — full-read forces semantic matching rather than lexical grep.
 >
@@ -454,18 +417,8 @@ The most common Strategist failure mode is missing the structural half — treat
 >
 > **Fallback when no template fits**:
 > 1. Re-read the full summary list with the page's intent re-stated in plain language — "non-obvious" matches often surface on the second pass (e.g. "causal chain" → `process_flow` or `sankey_chart`).
-> 2. If still no fit: data-driven content → table layout; conceptual/illustrative → "AI-generated image" (Image_Generator handles); structural → "custom layout".
+> 2. If still no fit: data-driven content → table layout; conceptual/illustrative → `illustration` / `image`; structural → the matching `diagram-design` type (`Visual: diagram:<type>`).
 > 3. Mark the page `no-template-match` in section VII with the fallback chosen and why. Do NOT silently substitute a close-but-wrong chart.
-
-### Speaker Notes Requirements (Opt-in — default none)
-
-**Default — user did not ask for speaker notes / narration**: record `None requested` in `design_spec.md §X`; the Executor skips the Logic Construction Phase and Step 7.1 is skipped. This is not a confirmation field — do not ask.
-
-**When requested** (the user asked for speaker notes, a presentation script, narration, audio, or video export):
-
-- File naming: Recommended to match SVG names (`01_cover.svg` → `notes/01_cover.md`), also compatible with `notes/slide01.md`
-- Fill in the Design Spec: total presentation duration, notes style (formal / conversational / interactive), presentation purpose (inform / persuade / inspire / instruct / report)
-- Split note files must NOT contain `#` heading lines (`notes/total.md` master document MUST use `#` heading lines)
 
 ---
 
@@ -548,7 +501,7 @@ Templates are starting points. The Strategist may adjust based on content and au
 
 ### 6.1 Content Planning Strategy
 
-Content-outline and speaker-notes strategy follow the deck's locked **mode** — see [`modes/_index.md`](./modes/_index.md) and the locked mode's file. The guidance below applies within any mode:
+Content-outline strategy follows the deck's locked **mode** — see [`modes/_index.md`](./modes/_index.md) and the locked mode's file. The guidance below applies within any mode:
 
 **Delivery purpose drives the whole plan, not just type size.** `result.json delivery_purpose` — `text` (read-close) / `balanced` (business, default) / `presentation`, confirmed as a direction anchor (§1) — is a **deck-wide consumption mode**. It seeds the body baseline (§g) **and** governs how content is distributed:
 
@@ -564,7 +517,7 @@ This is what makes the axis meaningful: a `presentation` deck and a `text` deck 
 
 > Note: §IX is the only content copy the Executor re-reads after context compression — what you write there is what survives.
 
-### 6.2 Outline Output Specification (Must include 11 sections)
+### 6.2 Outline Output Specification (all sections below are mandatory)
 
 | Chapter | Content Requirements |
 |---------|---------------------|
@@ -576,8 +529,7 @@ This is what makes the axis meaningful: a `presentation` deck and a `text` deck 
 | VI. Icon Usage Spec | Source description, placeholder syntax, recommended icon list |
 | VII. Visualization Reference List | Visualization type, reference template path, used-in pages, purpose |
 | VIII. Image Resource List | Filename, dimensions, ratio, purpose, status, generation description |
-| IX. Content Outline | Grouped by chapter; each page includes layout, title, core message (the page's one idea), content blocks (in the selected phrasing mode), visualization type (if applicable) |
-| X. Speaker Notes Requirements | Opt-in — `None requested` when the user did not ask (default); file naming rules + content structure description when requested |
+| IX. Content Outline | Grouped by chapter; each page includes layout, title, core message (the page's one idea), content blocks (in the selected phrasing mode), and the page's `Visual` line |
 | XI. Number Ledger | One row per number the deck shows: id, shown as, type (`원문` / `계산` / `전망` / `가정` / `웹`), formula or source/URL, pages — see §6.3 |
 
 **Generation steps**:

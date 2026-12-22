@@ -28,13 +28,7 @@ Titles read as beats that advance the arc ("Then the numbers stopped adding up")
 
 ---
 
-## 3. Speaker-notes register
-
-Conversational narration — like talking with the audience, not reading a report. Scenario-conflict-resolution per page. Metaphors make the abstract tangible ("like adding a turbocharger"). Plain rhetorical questions create suspense; bridge each page from the prior one. Conversational data ("nearly a third", "more than doubled"). (Common framework: [`speaker-notes.md`](../speaker-notes.md).)
-
----
-
-## 4. Page skeleton example
+## 3. Page skeleton example
 
 ```
 Page 3 (turn):   full-bleed image + one line — "Then deployment broke."

@@ -10,7 +10,7 @@ This workflow is **independent**: it reads `notes/*.md` and queries the selected
 
 ## When to Run
 
-- `notes/total.md` exists and has been split into per-page files at `notes/*.md` (post-processing Step 7.1 done).
+- `notes/total.md` exists and has been split into per-page files at `notes/*.md` (`total_md_split.py`).
 - Default mode: `edge-tts` is installed (`python3 -m pip install edge-tts`).
 - The workflow is page-level only: one notes file becomes one audio file. Do not use a single long audio track or attempt automatic long-audio splitting.
 - PPT narration assets must be PowerPoint-reliable audio: `m4a` (AAC), `mp3`, or `wav`. The built-in TTS path defaults to `mp3`; provider formats such as `pcm`, `opus`, or `flac` must be transcoded before embedding.
@@ -25,7 +25,7 @@ This workflow is **independent**: it reads `notes/*.md` and queries the selected
 
 If `notes/*.md` are missing but `notes/total.md` exists, run `total_md_split.py <project_path>` first.
 
-If the deck has no notes at all (the default pipeline skips speaker notes unless requested), generate them now: write `notes/total.md` per [`speaker-notes.md`](../references/speaker-notes.md) (reading `design_spec.md §IX` for per-page core messages), then run `total_md_split.py <project_path>`, then continue below.
+If the deck has no notes at all (the deck pipeline never writes them), generate them now: write `notes/total.md` per [`speaker-notes.md`](../references/speaker-notes.md) (reading `design_spec.md §IX` for per-page core messages), then run `total_md_split.py <project_path>`, then continue below.
 
 ---
 

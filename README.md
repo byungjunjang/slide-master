@@ -192,7 +192,7 @@ sources/회사표준템플릿.pptx 디자인 그대로 쓰고,
 
 **Q. 진짜 편집이 되나요, 그림을 PPT에 붙인 건 아닌가요?**
 
-**A.** 진짜 편집됩니다. SVG를 DrawingML로 직접 변환하므로 텍스트 상자·도형·차트가 전부 네이티브 PowerPoint 개체입니다. 색·위치·문구 모두 PowerPoint에서 수정 가능합니다. 차트/표를 데이터가 연결된 진짜 PowerPoint 차트 개체로 뽑는 옵션(`--native-objects`)도 있습니다.
+**A.** 진짜 편집됩니다. SVG를 DrawingML로 직접 변환하므로 텍스트 상자·도형·차트가 전부 네이티브 PowerPoint 개체입니다. 색·위치·문구 모두 PowerPoint에서 수정 가능합니다. 차트나 표가 있는 덱은 데이터가 연결된 PowerPoint 차트·표 개체 버전(`_native_charts.pptx`)을 함께 저장합니다.
 
 **Q. 결과가 마음에 안 들면요?**
 

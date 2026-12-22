@@ -28,13 +28,7 @@ Titles are short and evocative — a phrase, not a sentence.
 
 ---
 
-## 3. Speaker-notes register
-
-Energetic, evocative — sets mood and builds anticipation. Short, punchy sentences. Lets the visual do the work and narrates the feeling around it. (Common framework: [`speaker-notes.md`](../speaker-notes.md).)
-
----
-
-## 4. Page skeleton example
+## 3. Page skeleton example
 
 ```
 Page (reveal): full-bleed product image + one line — "Meet the new standard."

@@ -49,7 +49,7 @@ python3 .claude/skills/ppt-master/scripts/notes_to_audio.py --list-voices --loca
 If you want to skip the AI flow and call the script directly:
 
 ```bash
-# 1. Make sure speaker notes are split (post-processing Step 7.1):
+# 1. Make sure speaker notes are split:
 python3 .claude/skills/ppt-master/scripts/total_md_split.py <project_path>
 
 # 2A. Generate MP3s with edge-tts (default, no API key)

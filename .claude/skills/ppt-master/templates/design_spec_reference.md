@@ -273,6 +273,7 @@ Catalog read: 78 templates
 #### Slide 01 - Cover
 
 - **Cover impact**: [MANDATORY — see strategist.md §6.2. Name one concrete hook (provocative core claim / hero number / object-scene metaphor / founder-product-audience moment / distilled conflict) + one composition strategy (full-bleed image + floating title / typographic poster / hero object / data hook / editorial scene / high-contrast abstract geometry / or a fresh one the subject suggests). This is the cover's spine — do NOT fall back to "title + subtitle + decorative background".]
+- **Visual**: [usually image / illustration; text for a typographic cover] — [what it shows]
 - **Layout**: [realize the Cover impact above; choose the composition that delivers it — not a default centered title block]
 - **Title**: [Main title]
 - **Subtitle**: [Subtitle]
@@ -283,13 +284,13 @@ Catalog read: 78 templates
 - **Layout**: [Choose a pattern from §V, combine two, or break the grid as the content demands]
 - **Title**: [Page title]
 - **Core message**: [the one thing this page exists to land — its spine, always phrased as one assertion sentence (prose by nature). One per page; can't name it → merge or cut the page.]
-- **Visualization**: [visualization_type] (see VII. Visualization Reference List)
+- **Visual**: [chart:<key> | diagram:<key> | illustration | image | table | text] — [what it shows]
 - **Content**: write each block in the phrasing that fits it (prose / bullet / keyword / … any phrasing the content calls for) and write it already in that mode, so the texture itself carries the intent — a prose block reads as a real sentence, not a fragment. One page may mix modes; blocks still sit under the core message, never replace it:
   - [a connected sentence or two that argues the point]
   - [parallel fragment] · [parallel fragment] · [parallel fragment]
   - [label] / [label] / [label]
 
-> **Visualization field**: add only when the page has data visualization or structured infographic elements. Type must be listed in §VII.
+> **Visual field**: mandatory on every page, cover and closing included. How to choose: [strategist.md, Page Visual Plan](../references/strategist.md). A key that names a catalog template must also be listed in §VII.
 
 ---
 
@@ -300,19 +301,9 @@ Catalog read: 78 templates
 #### Slide NN - Closing  *(only if the deck genuinely lands on a conclusion / CTA / final-takeaway page — do NOT invent one to fill this slot; see strategist.md §6.2)*
 
 - **Closing impact**: [MANDATORY for the closing page — name the one thing the audience leaves with (distilled takeaway / forward call / memorable restatement of the core claim) + one composition that lands it. Do NOT write a generic "Thank you" / contact-only / centered-title reprise of the cover.]
+- **Visual**: [kind] — [what it shows]
 - **Layout**: [realize the Closing impact above — the deck's final impression, not a default sign-off]
 - **Content**: [the takeaway / call-to-action itself, phrased to land]
-
----
-
-## X. Speaker Notes Requirements
-
-> Opt-in — default is no speaker notes. When the user did not ask for notes / narration, write `None requested` here and nothing else; the Executor skips note generation and Step 7.1 is skipped.
-
-When requested — one speaker note file per page, saved to `notes/`:
-
-- **Filename**: match SVG name (e.g., `01_cover.md`)
-- **Content**: script key points, timing cues, transition phrases
 
 ---
 

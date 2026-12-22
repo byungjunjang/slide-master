@@ -2,9 +2,9 @@
 
 # Strategist Image Strategy Reference
 
-Illustration roles, the deck motif through-line, spot-illustration sheet planning, the AI generation path ladder, the §VIII row legend, and the h.5 rendering × palette lock. [`strategist.md`](./strategist.md) §h keeps only the A–E source choice, the inventory GATE, and the confirmed-value mapping.
+Illustration roles, the deck motif through-line, spot-illustration sheet planning, the AI generation path ladder, the §VIII row legend, and the h.5 rendering × palette lock. [`strategist.md`](./strategist.md) §h keeps only the A–F source choice, the inventory GATE, and the confirmed-value mapping.
 
-**Trigger**: read before authoring an image recommendation other than `none` / `placeholder`, when supplied assets already exist in `images/`, or whenever the confirmed `image_usage` includes `ai` / `web` / `slice`. A data-only deck recommending `none` never loads this file.
+**Trigger**: read before authoring an image recommendation other than `none` / `placeholder`, when supplied assets already exist in `images/`, or whenever the confirmed `image_usage` includes `ai` / `web` / `slice` / `svg`. A data-only deck recommending `none` never loads this file.
 
 ---
 
@@ -26,7 +26,7 @@ Illustration roles, the deck motif through-line, spot-illustration sheet plannin
 >
 > **Precedence (high → low): `image_usage: none` → explicit user intent → visual_style propensity → none.** `image_usage: none` always wins and produces no illustration rows. Otherwise an **explicit user request** to use or skip illustrations (stated in chat — the canonical channel) overrides the propensity default *in either direction*: use them even on a `sparse` style, skip them even on a `core` style. Propensity is only the default when the user gives no steer. Record the decision and its reason in `image_notes` / `design_spec`.
 >
-> **Propensity sets *whether* and the lean — never the *source* or the *how*.** Source still comes from `image_usage`: a `core` style does **not** silently generate AI spots when the user did not select AI — with no AI source it draws only on a confirmed source (`provided` / `web`) or goes without. How heavily and where stays Strategist judgment, and the locked style still governs deployment (a `sparse` style used on explicit request stays very few, very light). Do not force a quota, and do not phrase it as "few pages." Suitable means the spot improves rhythm, warmth, continuity, or section identity without carrying facts or competing with charts, photos, tables, screenshots, or key text.
+> **Propensity sets *whether* and the lean — never the *source* or the *how*.** Source still comes from `image_usage`: a `core` style does **not** silently generate AI spots when the user did not select AI — with no AI source it draws only on a confirmed source (`provided` / `web` / `svg`) or goes without. How heavily and where stays Strategist judgment, and the locked style still governs deployment (a `sparse` style used on explicit request stays very few, very light). Do not force a quota, and do not phrase it as "few pages." Suitable means the spot improves rhythm, warmth, continuity, or section identity without carrying facts or competing with charts, photos, tables, screenshots, or key text.
 
 > **Deck illustration motif — deploy one family as a through-line, not isolated spots.** When the deck leans into illustration (a `core` propensity, or an explicit user request for a designed, illustrated feel), the strongest use is **one coherent motif family** — a single subject world in the deck-wide rendering + palette locked at h.5 — deployed across scales: a cover anchor (`page_role: hero_page`), recurring section dividers for chapter identity ([image-layout-patterns](./image-layout-patterns.md) `#75`), and small body spots (`local` sheet→slice, `#63`). They read as one designed system because they share a family, not just a palette. **Source still bounds it** (same precedence as above): the AI motif — `hero_page` generations plus the sheet→slice spots — is planned **only when the confirmed `image_usage` includes `ai`**. With `provided` / `web`, a through-line is possible only when the supplied or sourced assets already form one visual family to carry across pages; otherwise the deck goes without rather than silently generating AI. Reach for it only when the deck suits it — **not a quota**: not every section needs a divider, a deck with no clear sections or no room for decoration is not forced into a motif, and the through-line never competes with charts, photos, tables, or key text. When a motif is in play, the cover / divider pages surfaced by the **hero_page suggestion** below and the body spots should be drawn from the same family. **The family is not one giant sheet** — the slicer cuts a uniform grid, so cover / divider anchors are their own `hero_page` generations (mechanics: [image-generator.md](./image-generator.md) §4.1) sharing the spot sheet's (§4.3) rendering, palette, and subject world.
 
@@ -235,7 +235,7 @@ After the user picks a candidate, scan the outline and surface any pages where t
 | Ratio | e.g., `1.78` |
 | Layout suggestion | e.g., `Wide landscape (suitable for full-screen/illustration)` |
 | **Layout pattern** | **MANDATORY** — one or more `#<id> <name>` joined by ` + ` from `image-layout-patterns.md`. Combine a Primary id with optional Modifier ids when the page needs it (e.g. `#48 side-by-side comparison + #21 rounded rectangle crop + #29 two-stop scrim`). A single Primary is fine when the page calls for it. See the GATE earlier in this section. Empty cells or invented ids are invalid. |
-| Purpose | e.g., `Cover background` |
+| Purpose | `<page and role> — <what the picture shows>`, in the deck language. Export writes the part after ` — ` as the picture's alt text. e.g., `P01 cover background — wafer die grid under blue light` |
 | Type | Free-form category tag — `Background`, `Photography`, `Illustration`, `Diagram`, `Portrait`, `Latex Formula`, etc. Required for formula rows (`Latex Formula`). |
 | **Acquire Via** | `ai` / `web` / `user` / `formula` / `placeholder` / `slice` — only `ai` and `web` drive Step 5 dispatch; `slice` is derived after its `ai` sheet generates (§4.3) |
 | Status | Initial status must be `Pending`, `Existing`, `Rendered`, or `Placeholder`; see [`svg-image-embedding.md`](svg-image-embedding.md) for the full status enum |
@@ -247,7 +247,7 @@ After the user picks a candidate, scan the outline and surface any pages where t
 
 **Formula rows**: rendered LaTeX PNGs are image rows with `Acquire Via: formula`, `Status: Rendered`, and `Type: Latex Formula`. Always append `no-crop` in `spec_lock.md images`. They are not AI images and never go through Step 5.
 
-**Hand-written SVG illustration rows**: when the user explicitly asks for illustrations drawn as SVG, run the standalone [`illustration-svg`](../workflows/illustration-svg.md) workflow before writing the spec. Its PNGs are image rows with `Acquire Via: user`, `Status: Existing`, `Type: Illustration`, and `no-crop` in `spec_lock.md images`; they never go through Step 5.
+**Hand-written SVG illustration rows**: when the confirmed `image_usage` includes `svg`, or the user asks for illustrations drawn as SVG, run the standalone [`illustration-svg`](../workflows/illustration-svg.md) workflow before writing the spec. Its PNGs are image rows with `Acquire Via: user`, `Status: Existing`, `Type: Illustration`, and `no-crop` in `spec_lock.md images`; they never go through Step 5.
 
 **Reference field**: Write visual intent, not provider mechanics.
 

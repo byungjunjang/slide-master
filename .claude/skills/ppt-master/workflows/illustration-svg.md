@@ -4,14 +4,14 @@ description: Draw hand-written SVG spot illustrations with the vendored illustra
 
 # SVG Illustration Workflow
 
-> Standalone, opt-in step of the main SVG pipeline. Runs only when the user explicitly asks for illustrations ("일러스트 넣어줘", "삽화", "add illustrations", "illustrated deck") and wants hand-written SVG artwork rather than AI-generated images.
+> Step of the main SVG pipeline. Runs when the confirmed `image_usage` includes `svg`, or when the user asks in chat for illustrations ("일러스트 넣어줘", "삽화", "add illustrations", "illustrated deck") drawn as SVG rather than AI-generated.
 >
 > The drawing rules belong to [`illustration-mengto`](../../illustration-mengto/SKILL.md). This workflow owns only the hand-off: when it runs, what it writes, and how the result enters `design_spec.md §VIII`.
 
 ## When to Run
 
 - After the Strategist confirmation stage is approved and **before** `analyze_images.py` and `design_spec.md` / `spec_lock.md` are written — the same slot as formula rendering in SKILL.md Step 4.
-- The user asked for illustrations. Do not infer it from the `visual_style` illustration propensity; that propensity still governs AI spot sheets only.
+- The user confirmed `svg` on the confirmation surface or asked in chat. The Strategist may recommend it (strategist.md §h); never run it on a recommendation the user has not confirmed.
 
 ## When NOT to Run
 
@@ -23,7 +23,7 @@ description: Draw hand-written SVG spot illustrations with the vendored illustra
 
 ## 1. Lock one style
 
-Recommend **one** style from the `illustration-mengto` index with a one-line reason and confirm it in chat together with the illustration count. One deck, one style.
+Recommend **one** style from the `illustration-mengto` index with a one-line reason and state it in chat together with the illustration count; do not add another blocking question when `svg` was already confirmed. One deck, one style.
 
 - The illustration keeps the style's own palette. Do not recolor it to the deck HEX values — the style rules and `lint.mjs` break.
 - Pick by how the style sits on the confirmed deck background: white-ground styles (`flat`, `flat-with-black`, `line-interior`, `ink-sketch`, `isometric-mono`) blend into a white page; styles with their own paper or colour ground read as a framed picture on any page.
@@ -40,6 +40,8 @@ Recommend **one** style from the `illustration-mengto` index with a one-line rea
 ## 3. Draw
 
 One illustration per slot. When general subagents are available, launch one per slot concurrently; an illustration needs no deck context, so this does not conflict with the main-agent page-authoring rule (page SVGs stay with the main agent). Hand each subagent: the skill path, the style name, the scene line, the viewBox, the output path, and "pass lint and open the PNG to check it". Without subagents, draw serially.
+
+Run the subagents in the background and keep writing the spec: the PNG size is fixed (1920x1440, or 1920x1080 for 16:9), so the §VIII rows need no measured facts. Collect the finished PNGs before the first page that places one, the same way as background image acquisition in SKILL.md Step 6.
 
 ## 4. Render to PNG
 

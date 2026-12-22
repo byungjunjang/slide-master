@@ -202,7 +202,7 @@ class ProjectManager:
                 "- `live_preview/`: browser preview runtime files and history (lock.json, server.log, edits.jsonl, annotations.jsonl)\n"
                 "- `sources/`: source materials and normalized markdown\n"
                 "- `analysis/`: machine-extracted intermediate analysis (PPTX intake, image_analysis.csv) — the pipeline's canonical must-read source/asset facts\n"
-                "- `exports/`: native DrawingML pptx (`<title>_ver1.pptx`, `_ver2`, ... auto-increment); `_native_charts` suffix with `--native-objects`, `_narrated` suffix when narration audio is embedded\n"
+                "- `exports/`: native DrawingML pptx (`<title>_ver1.pptx`, `_ver2`, ... auto-increment); `_native_charts` suffix for the version with editable PowerPoint charts/tables, `_narrated` suffix when narration audio is embedded\n"
                 "- `backup/<timestamp>/`: svg_output/ archive (always written in default-flow mode; safe to delete old timestamps)\n"
             ),
             encoding="utf-8",

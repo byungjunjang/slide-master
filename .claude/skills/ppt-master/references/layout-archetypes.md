@@ -1,4 +1,4 @@
-# Layout Archetypes — fill-in SVG skeletons (SPEED PATH)
+# Layout Archetypes — fill-in SVG skeletons
 
 > **What this is.** Ready-to-instantiate page skeletons with the geometry already
 > solved, for the **free-design flat** route on a **1280×720 (PPT 16:9)** canvas.
@@ -28,9 +28,9 @@ tertiary · `{{BORDER}}` hairline · `{{TITLE_STACK}}` title_family ·
 ```xml
 <g id="header">
   <text x="72" y="88" font-family="{{TITLE_STACK}}" font-size="15" font-weight="600" letter-spacing="2" fill="{{ACCENT}}">{{KICKER}}</text>
-  <text x="72" y="140" font-family="{{TITLE_STACK}}" font-size="40" font-weight="600" fill="{{PRIMARY}}">{{TITLE}}</text>
   <line x1="72" y1="166" x2="1208" y2="166" stroke="{{BORDER}}" stroke-width="1.5"/>
 </g>
+<g id="page-title"><text x="72" y="140" font-family="{{TITLE_STACK}}" font-size="40" font-weight="600" fill="{{PRIMARY}}">{{TITLE}}</text></g>
 <!-- ... content groups (y 196–660) ... -->
 <g id="footer">
   <line x1="72" y1="680" x2="1208" y2="680" stroke="{{BORDER}}" stroke-width="1"/>
@@ -51,9 +51,8 @@ Content zone: **x 72 → 1208 (width 1136), y ~196 → 660.** Safe margins 72 / 
     <rect x="72" y="112" width="52" height="4" fill="{{ACCENT}}"/>
     <text x="72" y="168" font-family="{{TITLE_STACK}}" font-size="18" font-weight="600" letter-spacing="3" fill="{{ACCENT}}">{{KICKER}}</text>
   </g>
-  <g id="headline">
-    <text x="70" y="336" font-family="{{TITLE_STACK}}" font-size="72" font-weight="700" fill="{{PRIMARY}}">{{LINE_1}}</text>
-    <text x="70" y="432" font-family="{{TITLE_STACK}}" font-size="72" font-weight="700" fill="{{ACCENT}}">{{LINE_2}}</text>
+  <g id="page-title">
+    <text x="70" y="336" font-family="{{TITLE_STACK}}" font-size="72" font-weight="700" fill="{{PRIMARY}}"><tspan x="70" dy="0">{{LINE_1}}</tspan><tspan x="70" dy="96" fill="{{ACCENT}}">{{LINE_2}}</tspan></text>
   </g>
   <g id="subhead">
     <text x="72" y="508" font-family="{{BODY_STACK}}" font-size="30" font-weight="500" fill="{{TEXT_2}}">{{SUBTITLE}}</text>
@@ -137,9 +136,10 @@ Highlight the final/active step's rule with `stroke="{{ACCENT}}" stroke-width="2
   <use data-icon="{{ICON}}" x="72" y="96" width="34" height="34" fill="{{ACCENT}}"/>
   <text x="118" y="122" font-family="{{TITLE_STACK}}" font-size="18" font-weight="600" letter-spacing="2" fill="{{ACCENT}}">{{KICKER}}</text>
 </g>
-<g id="pullquote">
-  <text x="72" y="264" font-family="{{TITLE_STACK}}" font-size="52" font-weight="700" fill="{{PRIMARY}}">{{QUOTE_L1}}</text>
-  <text x="72" y="340" font-family="{{TITLE_STACK}}" font-size="52" font-weight="700" fill="{{ACCENT}}">{{QUOTE_L2}}</text>
+<g id="page-title">
+  <text x="72" y="264" font-family="{{TITLE_STACK}}" font-size="52" font-weight="700" fill="{{PRIMARY}}"><tspan x="72" dy="0">{{QUOTE_L1}}</tspan><tspan x="72" dy="76" fill="{{ACCENT}}">{{QUOTE_L2}}</tspan></text>
+</g>
+<g id="standfirst">
   <rect x="74" y="378" width="72" height="4" fill="{{ACCENT}}"/>
   <text x="72" y="430" font-family="{{BODY_STACK}}" font-size="24" fill="{{TEXT_2}}">{{STANDFIRST}}</text>
 </g>

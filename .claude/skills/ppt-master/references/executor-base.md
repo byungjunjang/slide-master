@@ -2,7 +2,7 @@
 
 > Narrative skeleton and visual aesthetic come from this deck's locked files under [`modes/`](./modes/_index.md) and [`visual-styles/`](./visual-styles/_index.md). Technical constraints are in shared-standards.md.
 
-> **⚡ Free-design flat decks** (no template / chart / image): the one-screen [`executor-cheatcard.md`](./executor-cheatcard.md) distills this file's + `shared-standards.md`'s hard constraints and may be read in its place; [`layout-archetypes.md`](./layout-archetypes.md) has fill-in page skeletons; `scripts/text_fit.py` pre-checks line fit. Structured/chart/image/mirror/notes decks read the full references.
+> **Flat decks** (free design / brand-only): read [`executor-cheatcard.md`](./executor-cheatcard.md) instead of this file and `shared-standards.md`; its table names the sections to read here on demand. Structured, mirror and strict 1:1 beautify decks read this file in full.
 
 **Hard rule — complete page SVG**: Every visible object intended for the exported slide MUST exist in the final page SVG or be explicitly referenced by it. Templates and `spec_lock.md` guide construction; they are not export-time overlays for missing visible content.
 
@@ -54,7 +54,7 @@ Resolve the per-page template SVG via `spec_lock.md page_layouts` (authoritative
 
 **Typography execution order (mandatory):**
 
-1. Build a per-page text inventory from `design_spec.md §IX` + the current `notes/<NN>_*.md`.
+1. Build a per-page text inventory from `design_spec.md §IX`.
 2. Classify each text item before drawing. **Structural roles** (`title`, `subtitle` / `lead`, `body`, `annotation`, `footnote` / `page_number`) must map to their declared `spec_lock.typography` slot. A **one-off feature element** (a single hero number, an isolated emphasis label) may take an in-ramp intermediate value — the ramp is anchored on `body`, not a closed menu — but a feature size that **recurs** must be promoted to a declared slot. The failure mode this guards against is structural text silently inheriting the template's compact px, not legitimate feature sizing.
 3. Copy the role's locked px value into `font-size` verbatim. Do this before placing the text; never start from a template `font-size` and then "adjust".
 4. Layout from those locked sizes: compute line-height, wrapped line count, child `y` / `dy`, card padding, card height, column gaps, and available image/chart area from the chosen px values.
@@ -193,7 +193,7 @@ Before drawing each page, look up its entry in `page_charts` to decide which cha
 **Structural / conceptual diagram pages** (architecture, flowchart, sequence, state, ER, timeline, swimlane, quadrant, nested containment, tree, org chart, layer stack, venn, pyramid — i.e. not data-driven charts):
 
 - `page_charts` entry present (structural catalog template, e.g. `timeline`, `top_down_tree`, `hub_spoke`) → the template adaptation above stays the layout authority, and the `diagram-design` complexity budgets still bind: target density 4/10; above ~9 nodes split into two diagrams (`.claude/skills/diagram-design/SKILL.md`).
-- No `page_charts` entry → before authoring, consult the matching per-type reference in the vendored `diagram-design` skill (`.claude/skills/diagram-design/SKILL.md` §3 selection guide → `references/type-<name>.md`) — it is the layout authority for node/edge discipline, layout conventions, and complexity budgets.
+- No `page_charts` entry, or a §IX `Visual: diagram:<type>` line → before authoring, consult the matching per-type reference in the vendored `diagram-design` skill (`.claude/skills/diagram-design/SKILL.md` §3 selection guide → `references/type-<name>.md`) — it is the layout authority for node/edge discipline, layout conventions, and complexity budgets.
 
 Colors, fonts, and icons still come exclusively from `spec_lock.md` in both branches, and the page obeys shared-standards.md like any other hand-authored SVG.
 
@@ -202,7 +202,7 @@ Colors, fonts, and icons still come exclusively from `spec_lock.md` in both bran
 ## 3. Execution Guidelines
 
 - **Proximity**: group related elements with tight spacing; separate unrelated groups
-- **Element grouping (Mandatory)**: wrap every logical Slide-local content unit — title, core-message line, each content block, card, list item, and diagram — in a top-level `<g id="...">` with a descriptive id. Flat free-design/brand-only pages use ordinary semantic groups for every logical unit. On structured template pages, slot `<g>` elements are already semantic groups and direct Master/Layout atoms are the required exception to grouping. Authored native preset fragments (`preset_shape_svg.py`) already are one atomic `<g id>` each and count as one ordinary content group; keep their labels in a sibling parent `<g>`.
+- **Element grouping (Mandatory)**: wrap every logical Slide-local content unit — title, core-message line, each content block, card, list item, and diagram — in a top-level `<g id="...">` with a descriptive id. Flat free-design/brand-only pages use ordinary semantic groups for every logical unit. **Page title on flat pages**: put the title alone in a top-level `<g id="page-title">` holding exactly one `<text>` (line breaks as `<tspan>`), on every page including the cover; kicker, subtitle and rule go in a sibling `<g id="header">`. Export turns `page-title` into the slide's real PowerPoint title without changing its look. On structured template pages, slot `<g>` elements are already semantic groups and direct Master/Layout atoms are the required exception to grouping. Authored native preset fragments (`preset_shape_svg.py`) already are one atomic `<g id>` each and count as one ordinary content group; keep their labels in a sibling parent `<g>`.
 - **Stable group ids (Mandatory)**: when revising a page, keep every top-level group `id`; patch only the targeted groups and leave the others byte-identical; never rename ids or rewrite the page for a local change; never reuse a removed unit's id.
 - **Design revision stamp (Mandatory)**: write `data-design-revision="<spec_lock design_revision>"` on the root `<svg>` of every page you write or re-adjust; after a revision bump run `python3 scripts/update_spec.py <project_path> --stale` and re-adjust only the listed pages.
 - **Spec adherence**: follow color, layout, canvas format, and typography in the spec
@@ -215,7 +215,6 @@ Colors, fonts, and icons still come exclusively from `spec_lock.md` in both bran
 - **Phased batch generation** (recommended):
   1. **Visual Construction Phase**: generate all SVG pages sequentially for visual consistency (or by the SKILL.md Step 6 parallel path). Use layout judgment for chart marks during the draft. **MUST embed plot-area markers** per §3.1 below on every chart page — coordinate calibration is a post-generation step (see [`workflows/verify-charts.md`](../workflows/verify-charts.md)) that depends on these markers — and **native object metadata** per §3.2 on every eligible data-chart page. **Reach for native presets** per §3.0 as you draw each page: a block arrow, chevron, banner/ribbon, callout, standard flowchart node, or star is authored through `preset_shape_svg.py` at draw time — decided by the object's intent as you create it, never by scanning finished paths, and never committed to a bare `<path>`/`<polygon>` when a preset expresses it (a gradient fill/stroke or a pattern fill is the one paint exception — keep those ordinary SVG). **Page render check (Mandatory)**: render every page once right after writing it and fix visible defects (SKILL.md Step 6). **First-page gate (Mandatory)**: after completing the first page, run `python3 scripts/svg_quality_checker.py <project_path> --authoring` (the SKILL.md Step 6 P01 gate) and fix every error before drawing page 2 — structural violations are systematic, and a first-page error repeated deck-wide costs a whole-deck rewrite. Then re-run the gate at each milestone — after every 4th page, **block-incremental**: `--pages <block>` covering only the pages authored since the last gate (e.g. `--pages 2-4`, then `5-8`) — per SKILL.md Step 6 (clean block: continue to the next page, reporting the gate only when it found something to fix; the final full sweep owns the deck-wide contract checks).
   2. **Quality Check Gate**: run `python3 scripts/svg_quality_checker.py <project_path>` on `svg_output/`. Any `error` (banned features, viewBox mismatch, spec_lock drift, non-PPT-safe font, etc.) MUST be fixed on the offending page before proceeding — regenerate and re-check. Address `warning`s when straightforward. On a structured deck/layout template route, PPTX-structure warnings (empty Layout, framing-only Layout, bare Master, duplicate layout keys) are never acknowledge-and-release: list each one and either fix the page/lock or state per warning why the flagged state is intended (e.g. a zero-slot cover) before proceeding. Flat free-design/brand-only routes have no Master/Layout checkpoint. Text-geometry B-class warnings (unnecessary wrap / over-width copy) are likewise never acknowledge-and-release: disposition each one — fix it (unwrap, shorten per the repair ladder, redistribute the zone, or re-break at a word boundary) or state why the flagged break is intended. Then run `python3 scripts/consistency_check.py <project_path> --terms` and disposition each terms warning (one spelling per term deck-wide — unify, or state why both forms are intended; SKILL.md Step 6). Do NOT defer to after `finalize_svg.py` — finalize rewrites SVG and masks some violations.
-  3. **Logic Construction Phase (opt-in)**: only when `design_spec.md §X` records a speaker-notes request — after SVGs pass the quality check, batch-generate speaker notes for narrative continuity ([`speaker-notes.md`](./speaker-notes.md)). Default `None requested` → skip; write no `notes/` files.
 
 ### 3.0 Native Preset Shape Selection
 
@@ -303,9 +302,9 @@ grep "chart-plot-area" <project_path>/svg_output/<current_page>.svg
 
 ### 3.2 Native Object Metadata Marker (MANDATORY on eligible data-chart and text-grid table pages)
 
-> `svg_to_pptx.py --native-objects` converts marked groups into real PowerPoint chart/table objects (charts get an embedded Excel workbook). Markers stay dormant in the default export — pages render from their SVG children — but a deck without markers can never form native objects. Write the marker at draw time: the data is already in hand, and recovering it later costs a full re-read pass.
+> `svg_to_pptx.py --native-objects` converts marked groups into real PowerPoint chart/table objects (charts get an embedded Excel workbook). The main export draws pages from their SVG children and writes the converted version beside it as `_native_charts.pptx`; a deck without markers gets no editable version. Write the marker at draw time: the data is already in hand, and recovering it later costs a full re-read pass.
 
-**Hard rule**: every data chart whose type appears in the **Supported chart types** list of [`native-objects.md`](./native-objects.md) §3 (the single authority for the eligible set, marker contract, and JSON schemas) gets `data-pptx-native="chart"` plus a `<metadata data-pptx-native="chart">` JSON child on its top-level `<g>`, transcribing the same data just plotted. Every pure text-grid data table gets `data-pptx-native="table"` the same way, transcribing all visible cell text into `columns` / `rows`.
+**Hard rule**: every data chart whose type appears in the **Supported chart types** list of [`native-objects.md`](./native-objects.md) §3 (the single authority for the eligible set, marker contract, and JSON schemas) gets `data-pptx-native="chart"` plus a `<metadata data-pptx-native="chart">` JSON child on its top-level `<g>`, transcribing the same data just plotted. Every pure text-grid data table is written **only** as `data-pptx-native="table"` metadata and drawn by `table_svg.py` ([`native-objects.md`](./native-objects.md) §3 "Drawing a table from its metadata"); do not hand-draw its cells.
 
 - Chart types absent from that list and conceptual/diagrammatic graphics (process flows, cycles, quadrant cards, timelines, KPI cards) get **no marker** — `svg_quality_checker.py` rejects unsupported marker types.
 - Canonical rectangular merged text cells may carry a table marker by putting anchor-only `row_span` / `col_span` in metadata and leaving covered cells blank. Nonrectangular/overlapping merges, nonblank covered cells, and graphical cells (icons, harvey balls, rating dots) get **no table marker** and stay on the SVG fallback route.
@@ -318,7 +317,6 @@ grep "chart-plot-area" <project_path>/svg_output/<current_page>.svg
 - Value-axis labels: when the fallback keeps category labels but intentionally omits numeric value-axis tick labels, set `show_value_axis_labels: false`.
 - Freeform chart text: transcribe center labels, source notes, and other in-chart annotations as companion `caption` / `note` / `notes` entries with explicit slide-coordinate bounds; do not rely on fallback `<text>` children to survive native export.
 - Native chart typography mirrors the SVG fallback. Copy the fallback's shared chart font into `style.font_family` and visible chart text sizes into the matching metadata fields (`title_font_size`, `subtitle_font_size`, `axis_font_size`, `note_font_size`, etc.) only when role sizes differ; otherwise let the exporter infer them from visible fallback text. When a visible chart title, subtitle, or axis title needs its own size/color/font, write that field as an object with `text`, `font_size`, `font_family`, and `color`. Use `axis_title_font_size`, `legend_font_size`, or companion per-entry `font_size` only when the fallback visibly uses a separate size.
-- Native table typography mirrors the SVG fallback. Write `style.font_family` and `style.font_size` from the visible table text; use `header_font_size` or per-cell `font_size` only when the fallback visibly does so. If the fallback has no explicit table font, fall back to the deck body family and locked body size from `spec_lock.md typography`.
 - The marker group's transform stays translate/scale only (no rotate / matrix / skew).
 - Visual parity is not a goal: the SVG drawing remains the designed visual; the native object is a data-editable counterpart with PowerPoint-default styling that users restyle by hand after export. Never simplify the SVG design to match what a native object could show.
 
@@ -474,7 +472,7 @@ Use `attribution_text` from the manifest entry as the **starting point**, then c
 
 `svg_quality_checker.py` treats missing CC BY / CC BY-SA inline attribution as an **error**. Fix the offending SVG before post-processing.
 
-**The manifest is the single source of truth for credits.** Do not duplicate license info into speaker notes or any other artifact.
+**The manifest is the single source of truth for credits.** Do not duplicate license info into any other artifact.
 
 ---
 
@@ -488,11 +486,6 @@ If `spec_lock.md` is absent, consult [`strategist.md`](strategist.md) §g — do
 
 ---
 
-## 8. Speaker Notes Generation Framework
-
-Moved to [`speaker-notes.md`](./speaker-notes.md). Trigger: `design_spec.md §X` records a notes request, or the user asks later (e.g. via [`generate-audio`](../workflows/generate-audio.md)). Default `None requested` → skip this phase; write no `notes/` files.
----
-
 ## 9. Next Steps After Completion
 
-After Visual Construction (and Logic Construction when notes were requested) completes, proceed directly to post-processing and export. [`SKILL.md` Step 7](../SKILL.md) owns the canonical command sequence, defaults, and outputs; do not improvise flags from memory.
+After Visual Construction completes, proceed directly to post-processing and export. [`SKILL.md` Step 7](../SKILL.md) owns the canonical command sequence, defaults, and outputs; do not improvise flags from memory.

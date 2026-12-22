@@ -45,13 +45,12 @@ Read .claude/skills/ppt-master/SKILL.md
 
 Then jump to `### Step 6: Executor Phase` and run the documented pipeline:
 
-- Read references (executor-base + shared-standards + the locked `mode` file under `modes/` + the locked `visual_style` file under `visual-styles/` + image-layout-spec + svg-image-embedding)
+- Read references (`executor-cheatcard.md` on `pptx_structure.mode: flat`, or executor-base + shared-standards on `structured`, + the locked `mode` file under `modes/` + the locked `visual_style` file under `visual-styles/` + image-layout-spec + svg-image-embedding)
 - Design Parameter Confirmation
 - Pre-generation Batch Read (every layout / chart SVG referenced in `spec_lock`)
 - Milestone `spec_lock` re-read (P01/P05/P09, …, plus after context compaction) + sequential page generation
 - Quality Check Gate
-- Speaker notes generation (only when requested in `design_spec.md §X`)
-- Step 7: Post-processing & Export (`total_md_split` when notes exist → `finalize_svg` only when a self-contained SVG preview is requested or already exists → `svg_to_pptx`)
+- Step 7: Post-processing & Export (`finalize_svg` only when a self-contained SVG preview is requested or already exists → `svg_to_pptx`)
 
 The fresh session pays the cost of re-reading references (~14K tokens) but earns back substantially more headroom by dropping the planning session's accumulated context. Net win in both window pressure and reasoning budget per page.
 

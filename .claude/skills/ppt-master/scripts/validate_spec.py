@@ -10,6 +10,9 @@ reported error before generation starts — a planning defect discovered after
 Checks:
     - design_spec.md §IX parses; every content page carries a Core message
       (cover / chapter / closing pages exempt); P01 carries a Cover impact
+    - design_spec.md §IX every page names its Visual (kind and key known; image
+      kinds need a §VIII row); a run of 3+ table / text pages warns. On a deck
+      whose pages are already drawn a missing Visual only warns
     - design_spec.md §VII template names exist in charts_index.json and each
       Summary-quote is verbatim (the anti-fabrication audit from
       templates/design_spec_reference.md §VII)
@@ -53,6 +56,15 @@ from console_encoding import configure_utf8_stdio  # noqa: E402
 from number_ledger import ledger_notes, ledger_problems, parse_ledger  # noqa: E402
 
 CHARTS_INDEX = _SCRIPTS_DIR.parent / "templates" / "charts" / "charts_index.json"
+DIAGRAM_REFS = _SCRIPTS_DIR.parents[1] / "diagram-design" / "references"
+VISUAL_RE = re.compile(r"^\s*-\s+\*\*Visual\*\*:\s*`?([a-z]+)(?::([\w-]+))?", re.MULTILINE)
+VISUAL_KINDS = {"chart", "diagram", "illustration", "image", "table", "text"}
+# Catalog templates that arrange parallel text; they do not draw a relation.
+TEXT_LAYOUTS = {
+    "agenda_list", "arc_anchored_list", "comparison_columns", "icon_grid",
+    "kpi_cards", "labeled_card", "pros_cons_chart", "quadrant_text_bullets",
+    "team_roster", "vertical_list", "vertical_pillars",
+}
 RHYTHM_VALUES = {"anchor", "dense", "breathing"}
 STRUCTURED_SECTIONS = ("pptx_masters", "pptx_layouts", "page_layouts")
 SLIDE_HEADING_RE = re.compile(r"^####\s+Slide\s+(\d+)", re.MULTILINE)
@@ -91,6 +103,7 @@ def parse_slides(design_spec: str) -> list[dict]:
             "core": "**Core message**" in block,
             "cover_impact": "**Cover impact**" in block,
             "closing_impact": "**Closing impact**" in block,
+            "visual": VISUAL_RE.search(block),
         })
     return slides
 
@@ -169,6 +182,58 @@ def check_slides(slides: list[dict]) -> tuple[list[str], list[str]]:
             f"(heading: {_norm_ws(s['heading'])[:60]}) — every content page "
             f"needs its one assertion sentence, or merge/cut the page")
     return errors, warnings
+
+
+def check_visuals(slides: list[dict], charts: dict[str, str], design_spec: str,
+                  drawn: bool) -> tuple[list[str], list[str]]:
+    """Every page names its Visual; long table / text runs are flagged."""
+    errors: list[str] = []
+    warnings: list[str] = []
+    missing = [f"P{s['number']:02d}" for s in slides if not s["visual"]]
+    if missing:
+        (warnings if drawn else errors).append(
+            f"§IX has no readable `Visual` line on {', '.join(missing)} — write "
+            f"`- **Visual**: <kind>[:<key>] — <what it shows>` (strategist.md, Page Visual Plan)")
+    diagrams = {p.stem[len("type-"):] for p in DIAGRAM_REFS.glob("type-*.md")}
+    run: list[str] = []
+    needs_image: list[str] = []
+    for s in slides:
+        page = f"P{s['number']:02d}"
+        kind, key = s["visual"].groups() if s["visual"] else (None, None)
+        if kind and kind not in VISUAL_KINDS:
+            errors.append(f"§IX {page}: unknown Visual kind `{kind}` — use one of "
+                          f"{', '.join(sorted(VISUAL_KINDS))}")
+        elif kind in {"chart", "diagram"} and not key:
+            errors.append(f"§IX {page}: `Visual: {kind}` names no key — write `{kind}:<key>`")
+        elif kind == "diagram" and key in TEXT_LAYOUTS:
+            errors.append(f"§IX {page}: `{key}` is a list / card layout, not a diagram — "
+                          f"write `text:{key}`, or pick a type that draws the relation")
+        elif key and charts and key not in charts and not (
+                kind == "diagram" and key in diagrams):
+            errors.append(f"§IX {page}: Visual key `{key}` is neither in charts_index.json"
+                          f"{' nor a diagram-design type' if kind == 'diagram' else ''}")
+        if kind in {"image", "illustration"}:
+            needs_image.append(page)
+        if kind in {"table", "text"}:
+            run.append(page)
+            continue
+        if len(run) >= 3:
+            warnings.append(_run_note(run))
+        run = []
+    if len(run) >= 3:
+        warnings.append(_run_note(run))
+    if needs_image:
+        m = re.search(r"^##\s+VIII\..*?(?=^##\s+[^#]|\Z)", design_spec, re.MULTILINE | re.DOTALL)
+        rows = [line for line in (m.group(0) if m else "").splitlines()
+                if re.match(r"\s*\|\s*`?[\w.-]+\.(?:png|jpe?g|webp|svg|gif|emf|wmf)\b", line, re.I)]
+        if not rows:
+            errors.append(f"§IX {', '.join(needs_image)} plan an image, but §VIII has no image row")
+    return errors, warnings
+
+
+def _run_note(run: list[str]) -> str:
+    return (f"{run[0]}–{run[-1]}: {len(run)} table / text pages in a row — turn the one with the "
+            f"strongest number, relation or scene into a visual, or state why the run stays")
 
 
 def check_vii(rows: list[dict], charts: dict[str, str]) -> tuple[list[str], list[str]]:
@@ -330,12 +395,14 @@ def main(argv: Optional[list[str]] = None) -> int:
     vii_rows = parse_vii_rows(design_spec)
     sections = parse_spec_lock(spec_lock)
 
+    drawn = any((project / "svg_output").glob("*.svg"))
     errors, warnings = check_slides(slides)
+    e5, w5 = check_visuals(slides, charts, design_spec, drawn)
     e2, w2 = check_vii(vii_rows, charts)
     e3, w3 = check_spec_lock(sections, len(slides), charts, vii_rows)
     e4, w4 = check_ledger(design_spec)
-    errors += e2 + e3 + e4
-    warnings += w2 + w3 + w4
+    errors += e2 + e3 + e4 + e5
+    warnings += w2 + w3 + w4 + w5
 
     for w in warnings:
         print(f"  ! WARN {w}", file=sys.stderr)

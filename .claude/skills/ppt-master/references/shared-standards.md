@@ -331,7 +331,8 @@ Wrap logically related Slide-local elements in top-level `<g id="...">` groups. 
 | Process step | Number/marker + icon + label + description |
 | List item | Bullet / number + icon + title + description |
 | Icon-text combo | Icon element + adjacent label |
-| Page header | Title + subtitle + accent decoration |
+| Page title (flat pages) | `<g id="page-title">` with exactly one `<text>`; exports as the slide's PowerPoint title |
+| Page header | Kicker + subtitle + accent decoration; on template pages also the title |
 | Page footer | Page number + branding |
 | Decorative cluster | Related decorative shapes (rings, dots, orbs) |
 

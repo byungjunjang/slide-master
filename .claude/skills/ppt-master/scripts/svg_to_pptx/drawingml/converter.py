@@ -478,11 +478,12 @@ def convert_g(elem: ET.Element, ctx: ConvertContext) -> ShapeResult | None:
             or elem.get('data-pptx-geometry-kind') == 'custom'
         )
     )
+    leaf_group = logical_native_shape_group or (ctx.depth == 0 and elem_id == PAGE_TITLE_ID)
     explicit_native_group = elem.get('data-pptx-object') == 'group'
     if (
         len(child_results) == 1
         and not explicit_native_group
-        and (not should_animate_group or logical_native_shape_group)
+        and (not should_animate_group or leaf_group)
     ):
         if should_animate_group and elem_id:
             shape_match = re.search(r'<p:cNvPr id="(\d+)"', child_results[0].xml)
@@ -589,6 +590,51 @@ def convert_g(elem: ET.Element, ctx: ConvertContext) -> ShapeResult | None:
 # ---------------------------------------------------------------------------
 # Defs collection & element dispatch
 # ---------------------------------------------------------------------------
+
+# A flat page's top-level <g id="page-title"> holding one <text> becomes the slide's real title.
+PAGE_TITLE_ID = 'page-title'
+_TEXTBOX_NV_XML = '<p:cNvSpPr txBox="1"/><p:nvPr/>'
+
+
+def _mark_page_title(shape_xml: str) -> str:
+    """Turn one converted text box into the slide title placeholder, look unchanged."""
+    if shape_xml.count('<p:cNvPr ') != 1 or _TEXTBOX_NV_XML not in shape_xml:
+        return shape_xml
+    shape_xml = re.sub(r'name="TextBox (\d+)"', r'name="Title \1"', shape_xml, count=1)
+    shape_xml = shape_xml.replace(
+        _TEXTBOX_NV_XML,
+        '<p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph type="title"/></p:nvPr>',
+    )
+    # The master title shrinks overflowing text; a wrapped title keeps its own size.
+    return shape_xml.replace(
+        'anchorCtr="0"/>', 'anchorCtr="0"><a:noAutofit/></a:bodyPr>', 1)
+
+
+def _fill_image_alt_text(root: ET.Element, svg_path: Path) -> None:
+    """Label images that carry no aria-label from their design_spec.md image row."""
+    images = [
+        elem for elem in root.iter(f'{{{SVG_NS}}}image') if not elem.get('aria-label')
+    ]
+    spec_path = Path(svg_path).resolve().parent.parent / 'design_spec.md'
+    if not images or not spec_path.is_file():
+        return
+    purposes: dict[str, str] = {}
+    column = None
+    for line in spec_path.read_text(encoding='utf-8', errors='replace').splitlines():
+        cells = [cell.strip().strip('`') for cell in line.strip().strip('|').split('|')]
+        if cells[0] == 'Filename':
+            column = cells.index('Purpose') if 'Purpose' in cells else None
+        elif not line.lstrip().startswith('|'):
+            column = None
+        elif column is not None and len(cells) > column:
+            # "P05 right column — what it shows": the part after the dash describes the picture.
+            purposes[cells[0]] = cells[column].split(' — ', 1)[-1]
+    for elem in images:
+        href = elem.get('href') or elem.get('{http://www.w3.org/1999/xlink}href') or ''
+        purpose = '' if href.startswith('data:') else purposes.get(Path(href).name, '')
+        if purpose:
+            elem.set('aria-label', purpose)
+
 
 _NON_VISUAL_TAGS = frozenset(('defs', 'title', 'desc', 'metadata', 'style'))
 
@@ -1145,6 +1191,7 @@ def convert_svg_to_slide_shapes(
         )
     _mark_unchanged_txbody_groups(root)
     _mark_unchanged_preset_previews(root)
+    _fill_image_alt_text(root, svg_path)
     if native_objects:
         snapshot_native_fallback_freshness(root)
     trace_events: list[dict[str, Any]] | None = [] if trace_out is not None else None
@@ -1307,7 +1354,8 @@ def convert_svg_to_slide_shapes(
             continue
         result = convert_element(child, ctx)
         if result:
-            shapes.append(result.xml)
+            is_page_title = child.get('id') == PAGE_TITLE_ID and root.get('data-pptx-master') is None
+            shapes.append(_mark_page_title(result.xml) if is_page_title else result.xml)
             converted += 1
             m = re.search(r'<p:cNvPr id="(\d+)"', result.xml)
             elem_id = child.get('id')

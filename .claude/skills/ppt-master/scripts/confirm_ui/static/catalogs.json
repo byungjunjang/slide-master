@@ -533,6 +533,14 @@
       "label_ko": "AI 생성"
     },
     {
+      "id": "svg",
+      "label": "SVG 插画",
+      "label_zh": "手绘 SVG 插画",
+      "label_en": "Drawn SVG illustrations",
+      "label_ja": "SVG手描きイラスト",
+      "label_ko": "SVG 일러스트"
+    },
+    {
       "id": "web",
       "label": "Web 来源",
       "label_zh": "网络来源",

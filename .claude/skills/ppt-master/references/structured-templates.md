@@ -168,7 +168,7 @@ When the project's chosen template is a `mirror` template (`design_spec.md` fron
 
 1. **Per-page reference selection** — Strategist selects one mirror page per project page via `spec_lock.md page_layouts` (e.g., `P04: 015_content`). The basename is the mirror filename without extension; Strategist made this choice by reading `design_spec.md §V Page Roster` descriptions, not by guessing.
 2. **Copy, don't fill** — open the referenced mirror SVG (already in context from the executor-base.md §1.0 batch read). Copy it as the starting point, then edit slide-specific text in place. Preserve every non-text element and every `data-pptx-*` structure attribute verbatim unless adaptive mode intentionally assigns a new Layout contract.
-3. **What you may edit** — the visible text content of `<text>` / `<tspan>` elements that express slide-specific content (title, body, captions, KPI labels, dates, page numbers). Replace the source deck's example text with the project's text for this page from `design_spec.md §IX` and `notes/<NN>_*.md`.
+3. **What you may edit** — the visible text content of `<text>` / `<tspan>` elements that express slide-specific content (title, body, captions, KPI labels, dates, page numbers). Replace the source deck's example text with the project's text for this page from `design_spec.md §IX`.
 4. **What you must not touch** — element positions, sizes, fonts, colors, fills, strokes, gradients, **which image each `<image>` points at**, `<g>` grouping, sprite-sheet `<svg viewBox>` wrappers, decorative `<rect>` / `<path>` / `<circle>` / `<polygon>` shapes, `<use data-icon="...">` markers, embedded chart data structures. Mirror's value is preserving the source deck's visual identity — any geometric / decorative drift defeats the purpose. **The `href` path is not the image**: normalizing a bare `href="cover_bg.png"` to `href="../images/<name>"` (when Step 3 relocated the asset to `images/`) points at the *same* image and changes nothing visual — that is an allowed path fix, not a fidelity edit. Leaving the bare href as-is is also fine; the exporter and live preview resolve bare hrefs against `images/` either way.
 5. **Content fit** — the mirror page was chosen by Strategist because its layout matches the content slot. If the project's content for `P<NN>` legitimately needs more / fewer items than the mirror page provides (e.g. mirror shows 3 KPI cards, project has 4 metrics), keep the mirror page's visual rhythm and either drop one metric to fit or split across two pages — do **not** restructure the mirror page's grid. If neither works, surface a `warning: P<NN> content does not fit mirror reference <basename>; suggest different reference page` and proceed with the closest-fit edit.
 6. **Visible text editing** — mirror SVGs may keep literal source text rather than `{{...}}` authoring markers. Edit visible text in place, but retain any imported semantic `data-pptx-placeholder` identity.
@@ -267,3 +267,43 @@ The exporter writes these solid fills as real Master/Layout/Slide `p:bg`, not se
 ```
 
 On structured template pages, Master/Layout atoms and slot groups are direct root children and precede ordinary content groups. Structural metadata nested inside an ordinary content group fails export. Flat pages use ordinary top-level semantic groups only.
+
+---
+
+## 7. Structured Export Contract
+
+Deck/layout template projects use `pptx_structure.mode: structured`, a
+complete `pptx_masters` roster, and exactly one `pptx_layouts` row per page
+in `<master_key> | <layout_key> | <PowerPoint layout name>` form. Every SVG
+root repeats the Master/Layout keys and picker names. Master/Layout fixed
+visuals are direct root atoms; a `<g data-pptx-layer="master|layout">` is
+forbidden. Reusable slots are direct root `<g id>` elements with positive
+design-zone bounds and exactly one compatible carrier. A composite region
+uses only the explicit `object` + `proxy` fallback, and a Layout may
+intentionally have zero slots.
+
+Structured template export creates the declared Masters and Layouts,
+promotes the represented
+atoms, binds slot carriers, installs the locked theme/text defaults, and
+reopens the candidate package to verify Presentation → Master → Layout →
+Slide registration, picker names, static-object rosters, placeholder
+type/index/bounds, carrier bindings, hidden proxies, and zero-slot Layouts.
+It never selects pages, clusters visuals, promotes repeated chrome by
+heuristic, or invents missing structure. Legacy structured/template projects
+using `baseline`, `template`,
+`preserve`, `layout_strategy`, `data-pptx-layout-kind`,
+`distilled`/`utility`, direct atomic placeholders, or incomplete Master
+identity must run
+[`restore-pptx-structure`](../workflows/restore-pptx-structure.md) before
+export.
+
+**Template structured export** — `page_layouts` records the complete
+input prototype per page while `pptx_masters` / `pptx_layouts` record the
+output structure from planning onward. Strict keeps the prototype
+Master/Layout/slot contract. Adaptive keeps its Master and may assign a new
+Layout identity during page authoring only when fixed Layout atoms or slot
+topology/bounds change; the lock is updated immediately. Non-mirror skin
+remains project-controlled, mirror preserves the reused visual identities,
+and the exporter never reads a template to add visible objects missing from
+`svg_output/`. Raw PPTX templates still route to the `ppt-template-fill` skill;
+reusable template creation goes through `create-template`.

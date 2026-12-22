@@ -63,6 +63,7 @@ from console_encoding import configure_utf8_stdio  # noqa: E402
 from project_utils import CANVAS_FORMATS  # noqa: E402
 
 IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp"}
+NATIVE_CHARTS_TAG = "_native_charts"
 NATIVE_SHAPE_TAGS = ("sp", "grpSp", "cxnSp", "graphicFrame")
 PLACEHOLDER_MIN_BYTES = 4_000
 PLACEHOLDER_MIN_STD = 4.0
@@ -91,7 +92,13 @@ def _native_pptx_files(project: Path) -> list[Path]:
     exports = project / "exports"
     if not exports.is_dir():
         return []
-    return sorted(p for p in exports.glob("*.pptx") if not p.stem.endswith("_svg"))
+    return sorted(
+        p for p in exports.glob("*.pptx")
+        if not p.stem.endswith("_svg")
+        # The editable-chart version written beside a main export is not the deck.
+        and not (p.stem.endswith(NATIVE_CHARTS_TAG)
+                 and p.with_name(p.stem.removesuffix(NATIVE_CHARTS_TAG) + ".pptx").exists())
+    )
 
 
 def _tag_count(xml: str, local_name: str) -> int:
@@ -324,6 +331,11 @@ def run_checks(project: Path) -> tuple[list[str], list[str]]:
         errs = validate_native_pptx(newest, len(pages))
         if errs:
             failures.append(f"exports/{newest.name}: " + "; ".join(errs))
+        companion = newest.with_name(f"{newest.stem}{NATIVE_CHARTS_TAG}.pptx")
+        if companion.exists():
+            errs = validate_native_pptx(companion, len(pages))
+            if errs:
+                failures.append(f"exports/{companion.name}: " + "; ".join(errs))
         if newest.stat().st_mtime < _newest_mtime(pages):
             failures.append(f"exports/{newest.name} is older than svg_output/ "
                             f"— re-run svg_to_pptx.py")
