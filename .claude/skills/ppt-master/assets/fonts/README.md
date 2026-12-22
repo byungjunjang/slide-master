@@ -26,9 +26,9 @@ registered in `scripts/svg_to_pptx/drawingml/utils.py DUAL_SCRIPT_FONTS`).
 
 ### Installing on another machine
 
-`svg_to_pptx.py` embeds the installed Pretendard TTF faces the deck uses (`--no-embed-fonts`
-skips). The OTF files here cannot be embedded (CFF outlines), so embedding needs the TTF build
-installed; a face without one is skipped with a warning. On a machine without Pretendard,
+`svg_to_pptx.py` embeds the Pretendard TTF faces the deck uses (`--no-embed-fonts` skips),
+from the installed fonts or `Pretendard/ttf/`. The OTF files cannot be embedded (CFF outlines);
+a face with no TTF in either place is skipped with a warning. On a machine without Pretendard,
 PowerPoint draws the embedded glyphs but lays Hangul out wider than the installed font, so
 line breaks can change — install Pretendard where the deck is edited or presented. To install: select all files in `Pretendard/` → right-click → **Install**
 (Windows), or download from https://github.com/orioncactus/pretendard (macOS/Linux

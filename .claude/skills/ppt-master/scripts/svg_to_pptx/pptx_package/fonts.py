@@ -1,8 +1,8 @@
-"""Installed TrueType faces of the deck font, wrapped as EOT for PPTX embedding.
+"""TrueType faces of the deck font, wrapped as EOT for PPTX embedding.
 
 PowerPoint stores embedded fonts as EOT parts (`ppt/fonts/fontN.fntdata`).
-Only TrueType outlines can go in: the bundled `assets/fonts/` OTF (CFF) files
-cannot, so the faces come from the TTF files installed on this machine.
+Only TrueType outlines can go in, never OTF (CFF). The faces come from the TTF
+files installed on this machine, then from the bundled `assets/fonts/` TTF build.
 """
 
 from __future__ import annotations
@@ -20,6 +20,7 @@ FONT_REL_TYPE = (
 )
 FONT_CONTENT_TYPE = 'application/x-fontdata'
 
+_BUNDLED_FONTS = Path(__file__).resolve().parents[3] / 'assets' / 'fonts'
 _EOT_VERSION = 0x00020001
 _EOT_MAGIC = 0x504C
 _NO_EMBED_BITS = 0x0202  # fsType: restricted license (0x0002), bitmap only (0x0200)
@@ -39,7 +40,7 @@ def _font_dirs() -> list[Path]:
     else:
         dirs = [home / '.local' / 'share' / 'fonts', home / '.fonts',
                 Path('/usr/local/share/fonts'), Path('/usr/share/fonts')]
-    return [d for d in dirs if d.is_dir()]
+    return [d for d in (*dirs, _BUNDLED_FONTS) if d.is_dir()]
 
 
 def _tables(data: bytes) -> dict[bytes, int]:
@@ -66,11 +67,11 @@ def _names(data: bytes, name_offset: int) -> dict[int, str]:
 
 
 def find_faces(prefix: str = EMBED_FAMILY_PREFIX) -> dict[tuple[str, str], Path]:
-    """(family, subfamily) -> installed TrueType file, e.g. ('Pretendard', 'Bold').
+    """(family, subfamily) -> TrueType file, e.g. ('Pretendard', 'Bold').
 
     Family and subfamily are name IDs 1 and 2 — the names PowerPoint uses, so
     'Pretendard SemiBold' is its own family with a 'Regular' face. The user
-    font folder wins over the system folder.
+    font folder wins over the system folder, and both win over the bundled files.
     """
     faces: dict[tuple[str, str], Path] = {}
     for font_dir in _font_dirs():
@@ -120,8 +121,8 @@ def select_faces(ppt_dir: Path) -> tuple[list[tuple[str, dict[str, Path]]], list
             picks.append((typeface, found))
         else:
             warnings.append(
-                f"font '{typeface}' not embedded: no installed TrueType (.ttf) "
-                "file — the recipient needs the font installed")
+                f"font '{typeface}' not embedded: no TrueType (.ttf) file "
+                "installed or bundled — the recipient needs the font installed")
     return picks, warnings
 
 
